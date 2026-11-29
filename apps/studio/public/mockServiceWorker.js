@@ -47,6 +47,12 @@ addEventListener('activate', function (event) {
 })
 
 addEventListener('message', function (event) {
+  const workerOrigin = self.location.origin
+
+  if (event.origin && event.origin !== workerOrigin) {
+    return
+  }
+
   const clientId = Reflect.get(event.source || {}, 'id')
 
   if (!clientId || !self.clients) {

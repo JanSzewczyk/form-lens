@@ -18,7 +18,7 @@ flowchart LR
 
 ### T1: Cancel extractions and return the file name and form snapshot
 project: api
-status: in-progress
+status: done
 depends_on: []
 acceptance: AC32, AC33, AC34, AC36, AC37, AC38
 plan: High-level approach (API first), Contracts (API → api-client, DB), File-by-file change list › api, Risks (CHECK rebuild, oasdiff, file name)
@@ -54,7 +54,7 @@ notes:
 
 ### T2: Regenerate the api-client for cancel, file name and snapshot
 project: "@form-lens/api-client"
-status: review
+status: done
 depends_on: [T1]
 acceptance: AC32, AC38
 plan: Contracts (API → api-client), File-by-file change list › @form-lens/api-client
@@ -71,7 +71,7 @@ notes:
 
 ### T3: New document wizard: Choose form and Upload with submit
 project: "@form-lens/studio"
-status: in-progress
+status: done
 depends_on: []
 acceptance: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10, AC11, AC12, AC13, AC14, AC15, AC16, AC17, AC18, AC35
 plan: High-level approach (Studio: wizard in the URL, server action), File-by-file change list › @form-lens/studio (wizard, config, action, card link), Reference sources (3 · Upload, 1 · Forms card), Risks (body limits)
@@ -104,7 +104,7 @@ notes:
 
 ### T4: Job status page with live polling
 project: "@form-lens/studio"
-status: in-progress
+status: done
 depends_on: [T2, T3]
 acceptance: AC19, AC20, AC21, AC22, AC23, AC27, AC28, AC29, AC35, AC39
 plan: High-level approach (Studio: status page, polling via route handler), Contracts (Studio internal GET), File-by-file change list › @form-lens/studio (status page, hook, route handler, breadcrumbs), Reference sources (4 · Processing)
@@ -136,7 +136,7 @@ notes:
 
 ### T5: Results, failure and Cancel job on the status page
 project: "@form-lens/studio"
-status: review
+status: done
 depends_on: [T4]
 acceptance: AC24, AC25, AC26, AC30, AC31
 plan: File-by-file change list › @form-lens/studio (results-card, extraction-failed, cancel-job-dialog, cancelExtraction), Edge cases (cancel races completion)
@@ -154,7 +154,7 @@ files: apps/studio/features/extractions/utils/result-rows*.ts, apps/studio/featu
 
 ### T6: End-to-end happy path of the new document flow
 project: "@form-lens/studio"
-status: review
+status: done
 depends_on: [T5]
 acceptance: AC6, AC14, AC21, AC24
 plan: File-by-file change list › @form-lens/studio (`tests/e2e/new-document.spec.ts`)

@@ -1,7 +1,7 @@
 # Plan: New Document Upload Flow
 
 **Spec:** `specs/new-document-upload-flow/spec.md`
-**Status:** in-progress
+**Status:** done
 
 ## High-level approach
 

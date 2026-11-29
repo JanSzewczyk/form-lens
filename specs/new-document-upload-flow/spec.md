@@ -1,7 +1,7 @@
 # Feature: New Document Upload Flow
 
 **Branch:** feature/new-document-upload-flow
-**Status:** in-progress  <!-- draft → clarified → planned → in-progress → done; each /sdd command advances it -->
+**Status:** done  <!-- draft → clarified → planned → in-progress → done; each /sdd command advances it -->
 **Type:** feat  <!-- feat | fix | chore | refactor | docs -->
 **Owner:** JanSzewczyk
 **Created:** 2026-11-26

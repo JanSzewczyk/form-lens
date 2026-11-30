@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/features/extractions/server/extraction-actions", () => ({ submitExtraction: vi.fn() }));
 /** Primed here: importing the env logs that the runtime limit was capped, before any `beforeEach` runs. */
@@ -93,7 +93,7 @@ describe("New document page", () => {
       id: TEMPLATE_ID,
       name: "VAT invoice"
     });
-    server.use(getGetTemplateMockHandler(template));
+    server.use(getGetTemplateMockHandler(onlyFor(TEMPLATE_ID, template)));
 
     const html = await renderPage({ template: TEMPLATE_ID });
 
@@ -184,7 +184,7 @@ describe("New document page", () => {
     ["an upper-case UUID", UUID_V7.toUpperCase()]
   ])("loads the form for %s (AC5, AC8)", async (_case, templateId) => {
     const template = getTemplateResponseMock({ id: templateId, name: "VAT invoice" });
-    server.use(getGetTemplateMockHandler(template));
+    server.use(getGetTemplateMockHandler(onlyFor(templateId, template)));
 
     const html = await renderPage({ template: templateId });
 
@@ -195,7 +195,7 @@ describe("New document page", () => {
 
   it("trims the spaces around a UUID before loading the form (AC8)", async () => {
     const template = getTemplateResponseMock({ id: TEMPLATE_ID, name: "VAT invoice" });
-    server.use(getGetTemplateMockHandler(template));
+    server.use(getGetTemplateMockHandler(onlyFor(TEMPLATE_ID, template)));
 
     const html = await renderPage({ template: `  ${TEMPLATE_ID}\n` });
 
@@ -225,7 +225,7 @@ describe("New document page", () => {
 
   it("reads only the first of repeated template values: a UUID first loads the form (AC8)", async () => {
     const template = getTemplateResponseMock({ id: TEMPLATE_ID, name: "VAT invoice" });
-    server.use(getGetTemplateMockHandler(template));
+    server.use(getGetTemplateMockHandler(onlyFor(TEMPLATE_ID, template)));
 
     const html = await renderPage({ template: [TEMPLATE_ID, "../extractions"] });
 

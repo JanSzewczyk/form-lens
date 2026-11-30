@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { CancelFailureKind } from "~/features/extractions/schemas/extraction";
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 const next = vi.hoisted(() => ({
   redirect: vi.fn((url: string) => {
@@ -266,7 +266,7 @@ describe("cancelExtraction", () => {
       status: ExtractionStatus.enum.completed
     });
     cancelAnswers(() => problem(409, { detail: "The extraction has already ended." }));
-    server.use(getGetExtractionMockHandler(done));
+    server.use(getGetExtractionMockHandler(onlyFor(EXTRACTION_ID, done)));
 
     const result = await cancelExtraction(EXTRACTION_ID);
 
@@ -358,7 +358,7 @@ describe("cancelExtraction", () => {
       status: ExtractionStatus.enum.failed
     });
     cancelAnswers(() => problem(409));
-    server.use(getGetExtractionMockHandler(failed));
+    server.use(getGetExtractionMockHandler(onlyFor(EXTRACTION_ID, failed)));
 
     const result = await cancelExtraction(EXTRACTION_ID);
 

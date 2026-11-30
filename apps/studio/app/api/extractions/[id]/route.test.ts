@@ -4,7 +4,7 @@ import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-statu
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
@@ -22,7 +22,7 @@ describe("GET /api/extractions/[id]", () => {
 
   it("answers 200 with the extraction view and no-store", async () => {
     const extraction = getExtractionResponseMock({ status: ExtractionStatus.enum.running });
-    server.use(getGetExtractionMockHandler(extraction));
+    server.use(getGetExtractionMockHandler(onlyFor(extraction.id, extraction)));
 
     const response = await get(extraction.id);
 

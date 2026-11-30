@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 const navigation = vi.hoisted(() => ({
   notFound: vi.fn(() => {
@@ -39,7 +39,7 @@ describe("the job status page", () => {
       status: ExtractionStatus.enum.running,
       template_name: "VAT invoice"
     });
-    server.use(getGetExtractionMockHandler(extraction));
+    server.use(getGetExtractionMockHandler(onlyFor(extraction.id, extraction)));
 
     const html = renderToStaticMarkup(await JobPage(params(extraction.id)));
 
@@ -73,7 +73,7 @@ describe("the job status page", () => {
 
   it("titles the tab with the form name, and falls back without throwing", async () => {
     const extraction = getExtractionResponseMock({ template_name: "VAT invoice" });
-    server.use(getGetExtractionMockHandler(extraction));
+    server.use(getGetExtractionMockHandler(onlyFor(extraction.id, extraction)));
     await expect(generateMetadata(params(extraction.id))).resolves.toEqual({ title: "Job VAT invoice" });
 
     server.use(http.get(apiUrl("/v1/extractions/:id"), () => problem(404)));

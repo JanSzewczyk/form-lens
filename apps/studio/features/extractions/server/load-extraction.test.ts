@@ -4,7 +4,7 @@ import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-statu
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
@@ -23,7 +23,7 @@ describe("loadExtraction", () => {
       missing_required: [],
       template_name: "VAT invoice"
     });
-    server.use(getGetExtractionMockHandler(extraction));
+    server.use(getGetExtractionMockHandler(onlyFor(extraction.id, extraction)));
 
     await expect(loadExtraction(extraction.id)).resolves.toEqual({
       extraction: {

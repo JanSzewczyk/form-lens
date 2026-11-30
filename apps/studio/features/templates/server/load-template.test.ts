@@ -3,7 +3,7 @@ import { getGetTemplateMockHandler } from "@form-lens/api-client/mocks/templates
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
@@ -30,7 +30,7 @@ describe("loadTemplate", () => {
 
   it("returns the template of a 200", async () => {
     const template = getTemplateResponseMock({ id: ID });
-    server.use(getGetTemplateMockHandler(template));
+    server.use(getGetTemplateMockHandler(onlyFor(ID, template)));
 
     await expect(loadTemplate(ID)).resolves.toEqual({ status: "found", template });
   });
@@ -117,7 +117,7 @@ describe("loadTemplate", () => {
   it("returns the template of a 200 for an upper-case UUID", async () => {
     const id = ID.toUpperCase();
     const template = getTemplateResponseMock({ id, name: "VAT invoice" });
-    server.use(getGetTemplateMockHandler(template));
+    server.use(getGetTemplateMockHandler(onlyFor(id, template)));
 
     await expect(loadTemplate(id)).resolves.toEqual({ status: "found", template });
   });

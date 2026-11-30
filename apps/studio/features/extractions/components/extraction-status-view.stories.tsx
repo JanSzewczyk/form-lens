@@ -486,7 +486,8 @@ FileNameWithHtml.test("Shows a file name with HTML and quotes as plain text", as
 export const PhoneWidth = meta.story({
   args: {
     initial: viewWith({
-      filename: "a_scanned_supplier_invoice_with_a_very_long_name_from_the_accounting_export_2026_11.pdf"
+      filename: "a_scanned_supplier_invoice_with_a_very_long_name_from_the_accounting_export_2026_11.pdf",
+      status: ExtractionStatus.enum.pending
     })
   },
   globals: { viewport: { isRotated: false, value: "mobile1" } },

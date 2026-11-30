@@ -1,9 +1,19 @@
+import { randomInt } from "node:crypto";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 // Skip environment validation in tests
 process.env.SKIP_ENV_VALIDATION = "true";
+
+// The API mocks draw from Faker. Each run takes a new seed, so the tests meet varied data; FAKER_SEED repeats a run.
+// The seed goes into the environment, since Vitest reads this file more than once per run.
+if (!Number.isSafeInteger(Number.parseInt(process.env.FAKER_SEED ?? "", 10))) {
+  process.env.FAKER_SEED = String(randomInt(2 ** 31));
+  // biome-ignore lint/suspicious/noConsole: the seed is what repeats a failed run
+  console.info(`Faker seed ${process.env.FAKER_SEED} (repeat with FAKER_SEED=${process.env.FAKER_SEED})`);
+}
+const fakerSeed = Number.parseInt(process.env.FAKER_SEED ?? "", 10);
 
 export default defineConfig({
   test: {
@@ -51,6 +61,7 @@ export default defineConfig({
           globals: true,
           include: ["**/*.{test,spec}.{ts,tsx}"],
           name: "unit",
+          provide: { fakerSeed },
           setupFiles: ["tests/unit/vitest.setup.ts"]
         }
       },
@@ -73,6 +84,7 @@ export default defineConfig({
           },
           exclude: ["**/node_modules/**", "**/dist/**", "**/.next/**"],
           name: "storybook",
+          provide: { fakerSeed },
           setupFiles: ["tests/integration/vitest.setup.ts"]
         }
       }

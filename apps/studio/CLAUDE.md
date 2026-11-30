@@ -149,6 +149,10 @@ Vitest is configured with two project modes:
 - **unit**: Node environment for unit tests (`*.test.ts` files)
 - **storybook**: Browser environment (Playwright) for Storybook component tests
 
+The API mocks draw from Faker with a new seed per run, printed at the start and under every failed test; repeat a run
+with `FAKER_SEED=<seed>` (`STORYBOOK_FAKER_SEED` in `storybook:dev`). A test that fails for one seed relies on a
+generated value: give that value as an override, never pin the seed.
+
 Storybook tests use play functions for interaction testing with accessibility checks via @storybook/addon-a11y.
 Use `test-only` tag for stories that should be excluded from docs but run in tests.
 

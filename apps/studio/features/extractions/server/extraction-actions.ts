@@ -9,12 +9,7 @@ import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { maxUploadMb } from "~/data/env/server";
-import {
-  CancelFailureKind,
-  type CancelResult,
-  extractionViewSchema,
-  type SubmitFailure
-} from "~/features/extractions/schemas/extraction";
+import { CancelFailureKind, type CancelResult, type SubmitFailure } from "~/features/extractions/schemas/extraction";
 import { loadExtraction } from "~/features/extractions/server/load-extraction";
 import {
   mapExtractionProblem,
@@ -173,7 +168,7 @@ export async function cancelExtraction(extractionId: string): Promise<CancelResu
     });
     if (answer.status === 200) {
       log.withMetadata({ extractionId, operation: "cancelExtraction" }).info("Extraction cancelled");
-      return { extraction: extractionViewSchema.parse(answer.data), success: true };
+      return { extraction: answer.data, success: true };
     }
     /** The documented statuses are 404, 409 and 422, but a proxy or a crash can answer anything. */
     const refused: { data: unknown; status: number } = answer;

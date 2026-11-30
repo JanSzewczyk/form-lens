@@ -4,7 +4,7 @@ import { ApiResponseValidationError } from "@form-lens/api-client";
 import { getExtraction } from "@form-lens/api-client/client/extractions";
 import * as React from "react";
 import { z } from "zod";
-import { type ExtractionView, extractionViewSchema } from "~/features/extractions/schemas/extraction";
+import type { ExtractionView } from "~/features/extractions/schemas/extraction";
 import { createLogger } from "~/lib/logger";
 
 const log = createLogger({ module: "extractions-load-extraction" });
@@ -36,7 +36,7 @@ export const loadExtraction = React.cache(async function loadExtraction(id: stri
     const response = await getExtraction(id, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
 
     if (response.status === 200) {
-      return { extraction: extractionViewSchema.parse(response.data), status: ExtractionResultStatus.found };
+      return { extraction: response.data, status: ExtractionResultStatus.found };
     }
     /** The documented statuses are 404 and 422, but a proxy or a crash can answer anything; read it as a plain answer. */
     const answer: { status: number } = response;

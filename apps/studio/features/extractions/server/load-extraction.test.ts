@@ -15,29 +15,12 @@ describe("loadExtraction", () => {
     resetLog();
   });
 
-  it("returns the view of a 200, with the submit-time fields, file name and form name", async () => {
-    const fields = [{ name: "invoice_number", required: true, type: "text" }];
-    const extraction = getExtractionResponseMock({
-      fields,
-      filename: "invoice_118_2026.pdf",
-      missing_required: [],
-      template_name: "VAT invoice"
-    });
+  it("returns the extraction of a 200 as the API sent it", async () => {
+    const extraction = getExtractionResponseMock();
     server.use(getGetExtractionMockHandler(onlyFor(extraction.id, extraction)));
 
     await expect(loadExtraction(extraction.id)).resolves.toEqual({
-      extraction: {
-        created_at: extraction.created_at,
-        error: extraction.error,
-        fields,
-        filename: "invoice_118_2026.pdf",
-        id: extraction.id,
-        missing_required: [],
-        result: extraction.result,
-        status: extraction.status,
-        template_id: extraction.template_id,
-        template_name: "VAT invoice"
-      },
+      extraction,
       status: ExtractionResultStatus.found
     });
   });

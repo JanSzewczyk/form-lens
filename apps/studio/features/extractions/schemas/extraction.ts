@@ -35,10 +35,10 @@ export const FINAL_STATUSES: ReadonlyArray<ExtractionStatus> = [
 ];
 
 /**
- * What the status page shows of an extraction, served by `GET /api/extractions/[id]`: the API's `ExtractionResponse`
- * without the worker's bookkeeping. `fields` is the form as it was at the submit, so a later edit of the form does not
- * change the Results panel. The API answer is checked by the client already; the poller checks the Studio route's
- * answer with this schema in the browser.
+ * What the status page reads of an extraction: the API's `ExtractionResponse` without the worker's bookkeeping. `fields`
+ * is the form as it was at the submit, so a later edit of the form does not change the Results panel. The server passes
+ * the API answer on as the client checked it; the poller checks the answer of `GET /api/extractions/[id]` with this
+ * schema in the browser.
  */
 export const extractionViewSchema = ExtractionResponse.pick({
   created_at: true,

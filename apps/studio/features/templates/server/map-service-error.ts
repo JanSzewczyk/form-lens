@@ -5,8 +5,7 @@ import type { ZodError } from "zod";
 
 import {
   type TemplateActionFailure,
-  TemplateActionFailureKind,
-  templateActionFailureSchema
+  TemplateActionFailureKind
 } from "~/features/templates/schemas/template-action-result";
 
 /** The API names a field `name` and `allowed_values`; the form calls them `key` and `allowedValues`. */
@@ -36,7 +35,7 @@ function failure(
   error: string,
   fieldErrors: Record<string, string> = {}
 ): TemplateActionFailure {
-  return templateActionFailureSchema.parse({ error, fieldErrors, kind, success: false });
+  return { error, fieldErrors, kind, success: false };
 }
 
 /** A form path such as `fields.0.key` for a `loc` of the API's validation issues, or `undefined` when it is not a form input. */

@@ -2,7 +2,7 @@ import "server-only";
 
 import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 
-import { type SubmitFailure, SubmitFailureKind, submitFailureSchema } from "~/features/extractions/schemas/extraction";
+import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/schemas/extraction";
 
 const MESSAGE = {
   busy: "FormLens is busy reading other documents. Try again in a moment.",
@@ -18,7 +18,7 @@ const FILE_STATUSES: ReadonlyArray<number> = [400, 413, 415, 422];
 const problemSchema = ProblemDetail.pick({ detail: true });
 
 function failure(kind: SubmitFailureKind, error: string): SubmitFailure {
-  return submitFailureSchema.parse({ error, kind, success: false });
+  return { error, kind, success: false };
 }
 
 /** `Retry-After` in whole seconds; 0, the HTTP-date form and anything unreadable give `undefined`. */

@@ -19,13 +19,7 @@ export type SubmitFailureKind = (typeof SubmitFailureKind)[keyof typeof SubmitFa
  * What `submitExtraction` returns. Success never comes back as a value: the action redirects to the status page, so
  * the only answer the form receives is a failure, with the form and the file still chosen in the browser.
  */
-export const submitFailureSchema = z.object({
-  error: z.string(),
-  kind: z.enum(SubmitFailureKind),
-  success: z.literal(false)
-});
-
-export type SubmitFailure = z.infer<typeof submitFailureSchema>;
+export type SubmitFailure = { error: string; kind: SubmitFailureKind; success: false };
 
 /** The statuses after which an extraction never changes again, so the status page stops asking. */
 export const FINAL_STATUSES: ReadonlyArray<ExtractionStatus> = [

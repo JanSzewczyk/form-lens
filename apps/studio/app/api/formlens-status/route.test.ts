@@ -1,5 +1,5 @@
+import { getGetReadinessResponseMock } from "@form-lens/api-client/mocks/health";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
-
 import { ApiHealthStatus } from "~/lib/api-health-types";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
@@ -19,7 +19,7 @@ describe("GET /api/formlens-status", () => {
   });
 
   it("answers the connected state with the API host and no-store (AC3)", async () => {
-    apiReadinessIs(() => HttpResponse.json({ status: "ready" }));
+    apiReadinessIs(() => HttpResponse.json(getGetReadinessResponseMock()));
 
     const response = await GET();
 
@@ -51,7 +51,7 @@ describe("GET /api/formlens-status", () => {
   });
 
   it("never exposes the full API URL, only its host", async () => {
-    apiReadinessIs(() => HttpResponse.json({ status: "ready" }));
+    apiReadinessIs(() => HttpResponse.json(getGetReadinessResponseMock()));
 
     const text = await (await GET()).text();
 

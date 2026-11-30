@@ -4,7 +4,7 @@ const getReadiness = vi.hoisted(() => vi.fn());
 
 // This file keeps the API client on a module mock on purpose: the cases below give the health check an address that
 // cannot be a request URL, so over HTTP (MSW) they would all be "unavailable" and prove nothing about the host.
-vi.mock("~/lib/formlens-api", () => ({ getReadiness }));
+vi.mock(import("@form-lens/api-client/client/health"), () => ({ getReadiness }));
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
 async function loadCheckWithApiUrl(url: string | undefined) {

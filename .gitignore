@@ -17,6 +17,9 @@ CLAUDE.local.md
 # Graphify knowledge graph output (generated, rebuilt with /graphify)
 graphify-out/
 
+# Impeccable design hook: local cache and detector settings
+.impeccable/
+
 # Logs
 *.log
 npm-debug.log*

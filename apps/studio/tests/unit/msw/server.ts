@@ -20,4 +20,19 @@ export function problem(status: number, body: Record<string, unknown> = {}) {
   return HttpResponse.json({ status, title: "Problem", ...body }, { status });
 }
 
+/**
+ * The answer of a generated handler (`@form-lens/api-client/mocks`) for one id only. The generated handlers match any
+ * id, so a request for another one fails the test instead of getting `body`.
+ */
+export function onlyFor<T>(id: string, body: T) {
+  return function answer({ params }: { params: Record<string, unknown> }): T {
+    // The handlers' paths start with `*`, which MSW lists as param `0`; the id is the named param.
+    const requested = Object.entries(params).find(([name]) => !/^\d+$/.test(name))?.[1];
+    if (requested !== id) {
+      throw new Error(`The API was asked for ${String(requested)}, not ${id}.`);
+    }
+    return body;
+  };
+}
+
 export { HttpResponse, http };

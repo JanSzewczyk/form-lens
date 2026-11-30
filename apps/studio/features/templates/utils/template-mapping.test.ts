@@ -1,4 +1,4 @@
-import type { TemplateResponse } from "@form-lens/api-client";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { describe, expect, test as it } from "vitest";
 
 import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";

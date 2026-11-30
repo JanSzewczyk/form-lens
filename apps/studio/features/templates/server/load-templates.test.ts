@@ -1,6 +1,8 @@
+import { getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
+import { getListTemplatesMockHandler, getListTemplatesResponseMock } from "@form-lens/api-client/mocks/templates";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { templateResponseBuilder } from "~/features/templates/utils/template.builder";
 import { log, resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -11,12 +13,12 @@ import { loadTemplates } from "./load-templates";
 const firstPage = { page: 1, search: "" };
 
 /** Answers `GET /v1/templates` with a page and records the query the loader sent. */
-function answerWithPage(page: { items?: Array<unknown>; total: number }) {
+function answerWithPage(page: { items?: Array<TemplateResponse>; total: number }) {
   const queries: Array<URLSearchParams> = [];
   server.use(
-    http.get(apiUrl("/v1/templates"), ({ request }) => {
+    getListTemplatesMockHandler(({ request }) => {
       queries.push(new URL(request.url).searchParams);
-      return HttpResponse.json({ items: [], limit: 12, offset: 0, ...page });
+      return getListTemplatesResponseMock({ items: [], limit: 12, offset: 0, ...page });
     })
   );
   return queries;
@@ -28,7 +30,7 @@ describe("loadTemplates", () => {
   });
 
   it("returns the items, the total and the page size of a 200", async () => {
-    const templates = templateResponseBuilder.many(2);
+    const templates = Array.from({ length: 2 }, () => getTemplateResponseMock());
     answerWithPage({ items: templates, total: 41 });
 
     await expect(loadTemplates(firstPage)).resolves.toEqual({

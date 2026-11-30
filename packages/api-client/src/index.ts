@@ -1,3 +1,3 @@
-export { type ApiClientConfig, configureApiClient } from "./fetcher";
-export * from "./generated";
-export * from "./generated/model";
+// The generated code has no barrels: import operations from `@form-lens/api-client/client/<tag>`, schemas and
+// their types from `@form-lens/api-client/schemas/<name>`, and mocks from `@form-lens/api-client/mocks/<tag>`.
+export { ApiResponseValidationError, DEFAULT_API_URL } from "./fetcher";

@@ -1,3 +1,4 @@
+import { faker } from "@faker-js/faker";
 import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
 import { DocsContainer, type DocsContainerProps } from "@storybook/addon-docs/blocks";
@@ -12,6 +13,15 @@ import dark from "./theme/dark";
 import light from "./theme/light";
 
 import "../app/globals.css";
+
+// Stories build their API data with the Faker factories of `@form-lens/api-client/mocks` when their module loads. Each
+// Storybook load takes a new seed; STORYBOOK_FAKER_SEED repeats one. Vitest reseeds with its run's seed.
+const pinnedSeed = Number.parseInt(import.meta.env.STORYBOOK_FAKER_SEED ?? "", 10);
+const fakerSeed = faker.seed(Number.isSafeInteger(pinnedSeed) ? pinnedSeed : undefined);
+if (import.meta.env.MODE !== "test") {
+  // biome-ignore lint/suspicious/noConsole: the seed is what repeats a story's data
+  console.info(`Faker seed ${fakerSeed} (repeat with STORYBOOK_FAKER_SEED=${fakerSeed})`);
+}
 
 export function DarkModeDocsContainer(props: DocsContainerProps) {
   const [isDark, setDark] = React.useState(true);

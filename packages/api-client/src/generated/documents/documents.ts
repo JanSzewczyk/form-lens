@@ -11,11 +11,20 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
-  BodyParseDocument,
-  ParseDocumentParams,
-  ParseResponse,
+  BodyParseDocument
+} from '../model/body-parse-document.zod';
+
+import type {
+  ParseDocumentParams
+} from '../model/parse-document-params.zod';
+
+import {
+  ParseResponse
+} from '../model/parse-response.zod';
+
+import type {
   ProblemDetail
-} from '../model';
+} from '../model/problem-detail.zod';
 
 import { customFetch } from '../../fetcher';
 
@@ -95,7 +104,8 @@ formData.append(`file`, bodyParseDocument.file);
     ...options,
     method: 'POST'
     ,
-    body: formData
+    body: formData,
+    schema: ParseResponse
   }
 );}
 

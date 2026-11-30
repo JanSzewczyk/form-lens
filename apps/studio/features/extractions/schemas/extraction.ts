@@ -1,5 +1,6 @@
-import type { ExtractionStatus as ApiExtractionStatus } from "@form-lens/api-client";
-import { z } from "zod";
+import { ExtractionResponse } from "@form-lens/api-client/schemas/extraction-response";
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
+import type { z } from "zod";
 
 export const SubmitFailureKind = {
   /** The API's queue is full; the message says when to try again. */
@@ -18,57 +19,32 @@ export type SubmitFailureKind = (typeof SubmitFailureKind)[keyof typeof SubmitFa
  * What `submitExtraction` returns. Success never comes back as a value: the action redirects to the status page, so
  * the only answer the form receives is a failure, with the form and the file still chosen in the browser.
  */
-export const submitFailureSchema = z.object({
-  error: z.string(),
-  kind: z.enum(SubmitFailureKind),
-  success: z.literal(false)
-});
-
-export type SubmitFailure = z.infer<typeof submitFailureSchema>;
-
-/**
- * Where an extraction is in its life, `cancelled` included. A copy of the API's `ExtractionStatus`, because client code
- * may not import the API client; `SameAsApiStatus` below fails the type-check when the two drift apart.
- */
-export const ExtractionViewStatus = {
-  cancelled: "cancelled",
-  completed: "completed",
-  failed: "failed",
-  pending: "pending",
-  running: "running"
-} as const;
-
-export type ExtractionViewStatus = (typeof ExtractionViewStatus)[keyof typeof ExtractionViewStatus];
-
-type SameAsApiStatus<T extends ApiExtractionStatus> = [ApiExtractionStatus] extends [T] ? true : never;
-const STATUSES_MATCH_THE_API: SameAsApiStatus<ExtractionViewStatus> = true;
-void STATUSES_MATCH_THE_API;
+export type SubmitFailure = { error: string; kind: SubmitFailureKind; success: false };
 
 /** The statuses after which an extraction never changes again, so the status page stops asking. */
-export const FINAL_STATUSES: ReadonlyArray<ExtractionViewStatus> = [
-  ExtractionViewStatus.completed,
-  ExtractionViewStatus.failed,
-  ExtractionViewStatus.cancelled
+export const FINAL_STATUSES: ReadonlyArray<ExtractionStatus> = [
+  ExtractionStatus.enum.completed,
+  ExtractionStatus.enum.failed,
+  ExtractionStatus.enum.cancelled
 ];
 
 /**
- * What the status page shows of an extraction, served by `GET /api/extractions/[id]`. `fields` is the form as it was
- * at the submit, so a later edit of the form does not change the Results panel.
+ * What the status page reads of an extraction: the API's `ExtractionResponse` without the worker's bookkeeping. `fields`
+ * is the form as it was at the submit, so a later edit of the form does not change the Results panel. The server passes
+ * the API answer on as the client checked it; the poller checks the answer of `GET /api/extractions/[id]` with this
+ * schema in the browser.
  */
-export const extractionViewSchema = z.object({
-  created_at: z.string(),
-  /** Present when the extraction failed; `message` is fixed text from the API and never holds text of the document. */
-  error: z.object({ message: z.string(), reason: z.string() }).nullish(),
-  fields: z.array(z.object({ name: z.string(), required: z.boolean(), type: z.string() })),
-  filename: z.string().nullable(),
-  id: z.string(),
-  /** The required fields the document does not show; empty until the extraction completes. */
-  missing_required: z.array(z.string()).optional(),
-  /** One value per field, `null` where the document shows none; present once the extraction completed. */
-  result: z.record(z.string(), z.unknown()).nullish(),
-  status: z.enum(ExtractionViewStatus),
-  template_id: z.string(),
-  template_name: z.string()
+export const extractionViewSchema = ExtractionResponse.pick({
+  created_at: true,
+  error: true,
+  fields: true,
+  filename: true,
+  id: true,
+  missing_required: true,
+  result: true,
+  status: true,
+  template_id: true,
+  template_name: true
 });
 
 export type ExtractionView = z.infer<typeof extractionViewSchema>;
@@ -85,19 +61,7 @@ export const CancelFailureKind = {
 export type CancelFailureKind = (typeof CancelFailureKind)[keyof typeof CancelFailureKind];
 
 /** What `cancelExtraction` returns: the cancelled extraction, or why it was not cancelled. */
-const cancelResultSchema = z.union([
-  z.object({ extraction: extractionViewSchema, success: z.literal(true) }),
-  z.object({
-    error: z.string(),
-    extraction: extractionViewSchema,
-    kind: z.literal(CancelFailureKind.finished),
-    success: z.literal(false)
-  }),
-  z.object({
-    error: z.string(),
-    kind: z.enum([CancelFailureKind.notFound, CancelFailureKind.unavailable]),
-    success: z.literal(false)
-  })
-]);
-
-export type CancelResult = z.infer<typeof cancelResultSchema>;
+export type CancelResult =
+  | { extraction: ExtractionView; success: true }
+  | { error: string; extraction: ExtractionView; kind: typeof CancelFailureKind.finished; success: false }
+  | { error: string; kind: Extract<CancelFailureKind, "not-found" | "unavailable">; success: false };

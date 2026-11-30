@@ -1,5 +1,6 @@
 "use client";
 
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import {
   Alert,
   AlertDescription,
@@ -18,7 +19,6 @@ import {
   CancelFailureKind,
   type CancelResult,
   type ExtractionView,
-  ExtractionViewStatus,
   FINAL_STATUSES
 } from "~/features/extractions/schemas/extraction";
 import { getStatusSummary } from "~/features/extractions/utils/status-steps";
@@ -131,7 +131,7 @@ export function ExtractionStatusView({ initial, intervalMs, onCancelAction }: Ex
           </CardFooter>
         </Card>
         <div className="min-w-0 flex-[1_1_300px]">
-          {extraction.status === ExtractionViewStatus.failed ? (
+          {extraction.status === ExtractionStatus.enum.failed ? (
             <ExtractionFailed message={extraction.error?.message} templateId={extraction.template_id} />
           ) : (
             <ResultsCard extraction={extraction} />

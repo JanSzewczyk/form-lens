@@ -1,5 +1,5 @@
+import { getGetReadinessMockHandler } from "@form-lens/api-client/mocks/health";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
-
 import { ApiHealthStatus } from "~/lib/api-health-types";
 import { log, resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
@@ -16,7 +16,7 @@ describe("checkApiHealth", () => {
   });
 
   it("is connected when the readiness probe answers 200, with the API host", async () => {
-    server.use(http.get(apiUrl(READY), () => HttpResponse.json({ status: "ready" })));
+    server.use(getGetReadinessMockHandler());
 
     await expect(checkApiHealth()).resolves.toEqual({ host: "api.internal:8000", status: ApiHealthStatus.connected });
     expect(log.warn).not.toHaveBeenCalled();
@@ -24,7 +24,7 @@ describe("checkApiHealth", () => {
 
   it("asks without caching, so a poll never gets a stale answer", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    server.use(http.get(apiUrl(READY), () => HttpResponse.json({ status: "ready" })));
+    server.use(getGetReadinessMockHandler());
 
     await checkApiHealth();
 
@@ -51,7 +51,7 @@ describe("checkApiHealth", () => {
 
   it("is unavailable, without throwing, when the request times out", async () => {
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("timed out", "TimeoutError")));
-    server.use(http.get(apiUrl(READY), () => HttpResponse.json({ status: "ready" })));
+    server.use(getGetReadinessMockHandler());
 
     await expect(checkApiHealth()).resolves.toEqual({ host: "api.internal:8000", status: ApiHealthStatus.unavailable });
     expect(log.warn).toHaveBeenCalledOnce();
@@ -59,7 +59,7 @@ describe("checkApiHealth", () => {
 
   it("gives the request a 3 s timeout", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
-    server.use(http.get(apiUrl(READY), () => HttpResponse.json({ status: "ready" })));
+    server.use(getGetReadinessMockHandler());
 
     await checkApiHealth();
 

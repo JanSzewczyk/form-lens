@@ -1,4 +1,4 @@
-import type { TemplateResponse } from "@form-lens/api-client";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@szum-tech/design-system";
 
 type FieldsToFindCardProps = {

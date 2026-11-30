@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 type FetchMock = ReturnType<typeof vi.fn<typeof fetch>>;
 
-// The configuration is module state, so every test loads a fresh copy of the module.
-async function loadFetcher() {
-  vi.resetModules();
+async function loadFetcher(apiUrl: string | undefined = "http://localhost:8000") {
+  vi.stubEnv("FORMLENS_API_URL", apiUrl);
   return import("./fetcher");
 }
 
@@ -34,20 +34,36 @@ describe("customFetch", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
-  it("refuses to send a request before the client is configured", async () => {
-    const { customFetch } = await loadFetcher();
+  it.each([undefined, ""])("falls back to %j as http://localhost:8000 when FORMLENS_API_URL is unset or empty", async (apiUrl) => {
+    const { customFetch } = await loadFetcher(apiUrl);
     const mock = stubFetch(jsonResponse({}));
 
-    await expect(customFetch("/health", { method: "GET" })).rejects.toThrow("not configured");
-    expect(mock).not.toHaveBeenCalled();
+    await customFetch("/health", { method: "GET" });
+
+    expect(sentRequest(mock).url).toBe("http://localhost:8000/health");
+  });
+
+  it("reads FORMLENS_API_URL on every call and keeps only its origin", async () => {
+    const { customFetch } = await loadFetcher("https://api.example.com/base");
+    const mock = vi.fn<typeof fetch>().mockImplementation(async () => jsonResponse({}));
+    vi.stubGlobal("fetch", mock);
+
+    await customFetch("/health", { method: "GET" });
+    vi.stubEnv("FORMLENS_API_URL", "http://api.internal:8000");
+    await customFetch("/health", { method: "GET" });
+
+    expect(mock.mock.calls.map(([url]) => String(url))).toEqual([
+      "https://api.example.com/health",
+      "http://api.internal:8000/health",
+    ]);
   });
 
   it("resolves the path against the configured base URL", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     const mock = stubFetch(jsonResponse({ status: "ok" }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     await customFetch("/v1/templates?limit=5", { method: "GET" });
 
@@ -57,9 +73,8 @@ describe("customFetch", () => {
   it.each(["//evil.example/v1/templates", "https://evil.example/v1/templates"])(
     "refuses a path that leaves the configured origin: %s",
     async (path) => {
-      const { configureApiClient, customFetch } = await loadFetcher();
+      const { customFetch } = await loadFetcher();
       const mock = stubFetch(jsonResponse({}));
-      configureApiClient({ baseUrl: "http://localhost:8000" });
 
       await expect(customFetch(path, { method: "GET" })).rejects.toThrow("outside the configured");
       expect(mock).not.toHaveBeenCalled();
@@ -67,9 +82,8 @@ describe("customFetch", () => {
   );
 
   it("returns data, status and headers for a JSON response", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     stubFetch(jsonResponse({ id: "t1" }, { status: 201, headers: { "content-type": "application/json", etag: "v1" } }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     const result = await customFetch<{ data: unknown; status: number; headers: Headers }>("/v1/templates", {
       method: "POST",
@@ -81,10 +95,9 @@ describe("customFetch", () => {
   });
 
   it("returns an error status as a value instead of throwing", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     const problem = { type: "about:blank", title: "Not Found", status: 404 };
     stubFetch(jsonResponse(problem, { status: 404, headers: { "content-type": "application/problem+json" } }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     const result = await customFetch<{ data: unknown; status: number }>("/v1/templates/x", { method: "GET" });
 
@@ -92,9 +105,8 @@ describe("customFetch", () => {
   });
 
   it("returns a non-JSON body as text", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     stubFetch(new Response("pong", { status: 200, headers: { "content-type": "text/plain" } }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     const result = await customFetch<{ data: unknown }>("/ping", { method: "GET" });
 
@@ -102,10 +114,9 @@ describe("customFetch", () => {
   });
 
   it("treats a body without a content type as text", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     // A string body gets `text/plain` from the Response constructor; bytes get no content type at all.
     stubFetch(new Response(new TextEncoder().encode("raw"), { status: 200 }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     const result = await customFetch<{ data: unknown }>("/raw", { method: "GET" });
 
@@ -113,9 +124,8 @@ describe("customFetch", () => {
   });
 
   it.each([204, 205, 304])("returns no body for status %i", async (status) => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     stubFetch(new Response(null, { status }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     const result = await customFetch<{ data: unknown; status: number }>("/v1/templates/t1", { method: "DELETE" });
 
@@ -123,49 +133,69 @@ describe("customFetch", () => {
   });
 
   it("returns no body for an empty response", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     stubFetch(new Response("", { status: 200, headers: { "content-type": "application/json" } }));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     const result = await customFetch<{ data: unknown }>("/empty", { method: "GET" });
 
     expect(result.data).toBeUndefined();
   });
 
-  it("sends the configured headers, and a header of the call wins over the configured one", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+  it("sends the headers of the call", async () => {
+    const { customFetch } = await loadFetcher();
     const mock = stubFetch(jsonResponse({}));
-    configureApiClient({
-      baseUrl: "http://localhost:8000",
-      headers: { authorization: "Bearer configured", "x-client": "studio" },
-    });
 
-    await customFetch("/v1/templates", { method: "GET", headers: { authorization: "Bearer call", accept: "application/json" } });
+    await customFetch("/v1/templates", { method: "GET", headers: { accept: "application/json" } });
 
-    const headers = new Headers(sentRequest(mock).init.headers);
-    expect(headers.get("authorization")).toBe("Bearer call");
-    expect(headers.get("x-client")).toBe("studio");
-    expect(headers.get("accept")).toBe("application/json");
+    expect(new Headers(sentRequest(mock).init.headers).get("accept")).toBe("application/json");
   });
 
   it("passes the method and body of the call to fetch", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
+    const { customFetch } = await loadFetcher();
     const mock = stubFetch(jsonResponse({}));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
 
     await customFetch("/v1/templates", { method: "POST", body: JSON.stringify({ name: "Invoice" }) });
 
     expect(sentRequest(mock).init).toMatchObject({ method: "POST", body: '{"name":"Invoice"}' });
   });
 
-  it("uses the latest configuration", async () => {
-    const { configureApiClient, customFetch } = await loadFetcher();
-    const mock = stubFetch(jsonResponse({}));
-    configureApiClient({ baseUrl: "http://localhost:8000" });
-    configureApiClient({ baseUrl: "https://api.example.com" });
 
-    await customFetch("/health", { method: "GET" });
+  describe("with the schema of the success body", () => {
+    const schema = z.object({ id: z.string(), required: z.boolean().default(false) });
 
-    expect(sentRequest(mock).url).toBe("https://api.example.com/health");
+    it("returns the parsed body, with defaults applied, and does not send the schema to fetch", async () => {
+      const { customFetch } = await loadFetcher();
+      const mock = stubFetch(jsonResponse({ id: "t1" }));
+
+      const result = await customFetch<{ data: unknown }>("/v1/templates/t1", { method: "GET", schema });
+
+      expect(result.data).toEqual({ id: "t1", required: false });
+      expect(sentRequest(mock).init).not.toHaveProperty("schema");
+    });
+
+    it("throws ApiResponseValidationError for a success body that breaks the contract", async () => {
+      const { ApiResponseValidationError, customFetch } = await loadFetcher();
+      stubFetch(jsonResponse({ id: 7 }));
+
+      const call = customFetch("/v1/templates/t1?search=private", { method: "GET", schema });
+
+      await expect(call).rejects.toBeInstanceOf(ApiResponseValidationError);
+      await expect(call).rejects.toMatchObject({
+        issues: [expect.objectContaining({ path: ["id"] })],
+        message: expect.not.stringContaining("private"),
+        path: "/v1/templates/t1",
+        status: 200,
+      });
+    });
+
+    it("does not check an error body", async () => {
+      const { customFetch } = await loadFetcher();
+      const problem = { status: 404, title: "Not Found" };
+      stubFetch(jsonResponse(problem, { status: 404, headers: { "content-type": "application/problem+json" } }));
+
+      const result = await customFetch<{ data: unknown }>("/v1/templates/t1", { method: "GET", schema });
+
+      expect(result.data).toEqual(problem);
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import {
   Badge,
   Button,
@@ -11,7 +12,7 @@ import {
 } from "@szum-tech/design-system";
 import Link from "next/link";
 
-import { type ExtractionView, ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
+import type { ExtractionView } from "~/features/extractions/schemas/extraction";
 import { describeMissingRequired, getResultRows, ResultRowState } from "~/features/extractions/utils/result-rows";
 
 type ResultsCardProps = {
@@ -34,7 +35,7 @@ function NewDocumentFooter() {
  * (its value, "Not found" or "Missing required"), and no rows for a cancelled or failed one. Values are React text.
  */
 export function ResultsCard({ extraction }: ResultsCardProps) {
-  if (extraction.status === ExtractionViewStatus.completed) {
+  if (extraction.status === ExtractionStatus.enum.completed) {
     const rows = getResultRows(extraction);
     const missingSummary = describeMissingRequired(rows);
 
@@ -69,13 +70,13 @@ export function ResultsCard({ extraction }: ResultsCardProps) {
     );
   }
 
-  if (extraction.status === ExtractionViewStatus.cancelled || extraction.status === ExtractionViewStatus.failed) {
+  if (extraction.status === ExtractionStatus.enum.cancelled || extraction.status === ExtractionStatus.enum.failed) {
     return (
       <Card>
         <CardHeader>
           <CardTitle className="text-heading-h4">Results</CardTitle>
           <CardDescription>
-            {extraction.status === ExtractionViewStatus.cancelled
+            {extraction.status === ExtractionStatus.enum.cancelled
               ? "The job was cancelled before the document was read, so there are no results."
               : "The document could not be read, so there are no results."}
           </CardDescription>

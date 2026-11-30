@@ -1,7 +1,7 @@
 import "server-only";
 
+import { listTemplates } from "@form-lens/api-client/client/templates";
 import { type TemplatesResult, TemplatesStatus } from "~/features/templates/types/templates-result";
-import { listTemplates } from "~/lib/formlens-api";
 import { createLogger } from "~/lib/logger";
 
 const log = createLogger({ module: "templates-load-templates" });

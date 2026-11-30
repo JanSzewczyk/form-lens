@@ -11,13 +11,28 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
-  ListTemplatesParams,
-  ProblemDetail,
-  TemplateCreate,
-  TemplatePage,
-  TemplateReplace,
+  ListTemplatesParams
+} from '../model/list-templates-params.zod';
+
+import type {
+  ProblemDetail
+} from '../model/problem-detail.zod';
+
+import type {
+  TemplateCreate
+} from '../model/template-create.zod';
+
+import {
+  TemplatePage
+} from '../model/template-page.zod';
+
+import type {
+  TemplateReplace
+} from '../model/template-replace.zod';
+
+import {
   TemplateResponse
-} from '../model';
+} from '../model/template-response.zod';
 
 import { customFetch } from '../../fetcher';
 
@@ -68,7 +83,8 @@ export const listTemplates = async (params?: ListTemplatesParams, options?: Para
     ...options,
     method: 'GET'
 
-
+    ,
+    schema: TemplatePage
   }
 );}
 
@@ -138,7 +154,8 @@ return customFetch<createTemplateResponse>(getCreateTemplateUrl(),
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(templateCreate)
+    body: JSON.stringify(templateCreate),
+    schema: TemplateResponse
   }
 );}
 
@@ -234,7 +251,8 @@ export const getTemplate = async (templateId: string, options?: Parameters<typeo
     ...options,
     method: 'GET'
 
-
+    ,
+    schema: TemplateResponse
   }
 );}
 
@@ -309,7 +327,8 @@ return customFetch<replaceTemplateResponse>(getReplaceTemplateUrl(templateId),
     ...options,
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(templateReplace)
+    body: JSON.stringify(templateReplace),
+    schema: TemplateResponse
   }
 );}
 

@@ -1,8 +1,9 @@
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
+import { getGetTemplateMockHandler } from "@form-lens/api-client/mocks/templates";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { fieldSpecBuilder, templateResponseBuilder } from "~/features/templates/utils/template.builder";
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
@@ -28,8 +29,8 @@ describe("loadTemplate", () => {
   });
 
   it("returns the template of a 200", async () => {
-    const template = templateResponseBuilder.one({ overrides: { id: ID } });
-    server.use(http.get(apiUrl(`/v1/templates/${ID}`), () => HttpResponse.json(template)));
+    const template = getTemplateResponseMock({ id: ID });
+    server.use(getGetTemplateMockHandler(onlyFor(ID, template)));
 
     await expect(loadTemplate(ID)).resolves.toEqual({ status: "found", template });
   });
@@ -115,19 +116,19 @@ describe("loadTemplate", () => {
 
   it("returns the template of a 200 for an upper-case UUID", async () => {
     const id = ID.toUpperCase();
-    const template = templateResponseBuilder.one({ overrides: { id, name: "VAT invoice" } });
-    server.use(http.get(apiUrl(`/v1/templates/${id}`), () => HttpResponse.json(template)));
+    const template = getTemplateResponseMock({ id, name: "VAT invoice" });
+    server.use(getGetTemplateMockHandler(onlyFor(id, template)));
 
     await expect(loadTemplate(id)).resolves.toEqual({ status: "found", template });
   });
 
   it.each([
     ["a null body", () => HttpResponse.json(null)],
-    ["a list", () => HttpResponse.json([templateResponseBuilder.one({ overrides: { id: ID } })])],
+    ["a list", () => HttpResponse.json([getTemplateResponseMock({ id: ID })])],
     [
       "a template without fields",
       () => {
-        const { fields: _fields, ...rest } = templateResponseBuilder.one({ overrides: { id: ID } });
+        const { fields: _fields, ...rest } = getTemplateResponseMock({ id: ID });
         return HttpResponse.json(rest);
       }
     ],
@@ -135,15 +136,10 @@ describe("loadTemplate", () => {
       "a field of an unknown type",
       () =>
         HttpResponse.json(
-          templateResponseBuilder.one({
-            overrides: { fields: [{ ...fieldSpecBuilder.one(), type: "signature" as never }], id: ID }
-          })
+          getTemplateResponseMock({ fields: [{ ...getFieldSpecMock(), type: "signature" as never }], id: ID })
         )
     ],
-    [
-      "a string version",
-      () => HttpResponse.json({ ...templateResponseBuilder.one({ overrides: { id: ID } }), version: "3" })
-    ],
+    ["a string version", () => HttpResponse.json({ ...getTemplateResponseMock({ id: ID }), version: "3" })],
     ["an HTML page", () => HttpResponse.html("<html><body>Gateway</body></html>")],
     ["an empty body", () => new HttpResponse(null, { status: 200 })]
   ])("reports a 200 with %s as unavailable instead of a template", async (_case, answer) => {

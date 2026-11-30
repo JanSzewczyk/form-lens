@@ -1,10 +1,12 @@
-import { FailureReason } from "@form-lens/api-client";
+import { getGetExtractionMockHandler } from "@form-lens/api-client/mocks/extractions";
+import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
+import { FailureReason } from "@form-lens/api-client/schemas/failure-reason";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { CancelFailureKind, ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
-import { extractionResponseBuilder } from "~/features/extractions/utils/extraction.builder";
+import { CancelFailureKind } from "~/features/extractions/schemas/extraction";
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 const next = vi.hoisted(() => ({
   redirect: vi.fn((url: string) => {
@@ -69,8 +71,9 @@ beforeEach(() => {
 
 describe("submitExtraction", () => {
   it("sends the file and template, then opens the status page named in Location (AC14)", async () => {
-    const extraction = extractionResponseBuilder.one({
-      overrides: { id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f", template_id: TEMPLATE_ID }
+    const extraction = getExtractionResponseMock({
+      id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f",
+      template_id: TEMPLATE_ID
     });
     const received = apiAnswers(() =>
       HttpResponse.json(extraction, { headers: { Location: `/v1/extractions/${extraction.id}` }, status: 202 })
@@ -87,7 +90,7 @@ describe("submitExtraction", () => {
   });
 
   it("does not redirect when the 202 has no usable Location", async () => {
-    apiAnswers(() => HttpResponse.json(extractionResponseBuilder.one(), { status: 202 }));
+    apiAnswers(() => HttpResponse.json(getExtractionResponseMock(), { status: 202 }));
 
     const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf()));
 
@@ -96,7 +99,7 @@ describe("submitExtraction", () => {
   });
 
   it("opens the status page when Location is an absolute URL (AC14)", async () => {
-    const extraction = extractionResponseBuilder.one({ overrides: { id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" } });
+    const extraction = getExtractionResponseMock({ id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" });
     apiAnswers(() =>
       HttpResponse.json(extraction, {
         headers: { Location: `http://api.internal:8000/v1/extractions/${extraction.id}` },
@@ -110,7 +113,7 @@ describe("submitExtraction", () => {
   });
 
   it("opens the status page when Location carries a query string (AC14)", async () => {
-    const extraction = extractionResponseBuilder.one({ overrides: { id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" } });
+    const extraction = getExtractionResponseMock({ id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" });
     apiAnswers(() =>
       HttpResponse.json(extraction, {
         headers: { Location: `/v1/extractions/${extraction.id}?include=result` },
@@ -125,7 +128,7 @@ describe("submitExtraction", () => {
 
   it("does not redirect to a Location that names another resource", async () => {
     apiAnswers(() =>
-      HttpResponse.json(extractionResponseBuilder.one(), {
+      HttpResponse.json(getExtractionResponseMock(), {
         headers: { Location: `/v1/templates/${TEMPLATE_ID}` },
         status: 202
       })
@@ -246,28 +249,24 @@ function cancelAnswers(response: () => Response) {
 
 describe("cancelExtraction", () => {
   it("returns the cancelled extraction the API answers with (AC30)", async () => {
-    const cancelled = extractionResponseBuilder.one({
-      overrides: { id: EXTRACTION_ID, status: ExtractionViewStatus.cancelled }
-    });
+    const cancelled = getExtractionResponseMock({ id: EXTRACTION_ID, status: ExtractionStatus.enum.cancelled });
     const received = cancelAnswers(() => HttpResponse.json(cancelled));
 
     const result = await cancelExtraction(EXTRACTION_ID);
 
     expect(received).toHaveLength(1);
     expect(result.success).toBe(true);
-    expect(result.success ? result.extraction.status : null).toBe(ExtractionViewStatus.cancelled);
+    expect(result.success ? result.extraction.status : null).toBe(ExtractionStatus.enum.cancelled);
   });
 
   it("on a 409 reads the extraction again and returns its final, completed state (cancel races completion)", async () => {
-    const done = extractionResponseBuilder.one({
-      overrides: {
-        id: EXTRACTION_ID,
-        result: { invoice_number: "FV/1/2026" },
-        status: ExtractionViewStatus.completed
-      }
+    const done = getExtractionResponseMock({
+      id: EXTRACTION_ID,
+      result: { invoice_number: "FV/1/2026" },
+      status: ExtractionStatus.enum.completed
     });
     cancelAnswers(() => problem(409, { detail: "The extraction has already ended." }));
-    server.use(http.get(apiUrl(`/v1/extractions/${EXTRACTION_ID}`), () => HttpResponse.json(done)));
+    server.use(getGetExtractionMockHandler(onlyFor(EXTRACTION_ID, done)));
 
     const result = await cancelExtraction(EXTRACTION_ID);
 
@@ -353,20 +352,18 @@ describe("cancelExtraction", () => {
   });
 
   it("on a 409 returns the failed final state when the extraction failed before the cancel", async () => {
-    const failed = extractionResponseBuilder.one({
-      overrides: {
-        error: { message: "The document could not be parsed.", reason: FailureReason.parse_failed },
-        id: EXTRACTION_ID,
-        status: ExtractionViewStatus.failed
-      }
+    const failed = getExtractionResponseMock({
+      error: { message: "The document could not be parsed.", reason: FailureReason.enum.parse_failed },
+      id: EXTRACTION_ID,
+      status: ExtractionStatus.enum.failed
     });
     cancelAnswers(() => problem(409));
-    server.use(http.get(apiUrl(`/v1/extractions/${EXTRACTION_ID}`), () => HttpResponse.json(failed)));
+    server.use(getGetExtractionMockHandler(onlyFor(EXTRACTION_ID, failed)));
 
     const result = await cancelExtraction(EXTRACTION_ID);
 
     expect(result.success ? null : result.kind).toBe(CancelFailureKind.finished);
-    expect("extraction" in result ? result.extraction.status : null).toBe(ExtractionViewStatus.failed);
+    expect("extraction" in result ? result.extraction.status : null).toBe(ExtractionStatus.enum.failed);
     expect("extraction" in result ? result.extraction.error?.message : null).toBe(failed.error?.message);
   });
 

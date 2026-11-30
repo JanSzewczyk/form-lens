@@ -1,17 +1,17 @@
-import { FieldType } from "@form-lens/api-client";
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
+import { FieldType } from "@form-lens/api-client/schemas/field-type";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
-import { fieldSpecBuilder, templateResponseBuilder } from "~/features/templates/utils/template.builder";
 
 import { FieldsToFindCard } from "./fields-to-find-card";
 
 const fields = [
-  ...fieldSpecBuilder.many(7, { overrides: { type: FieldType.text } }),
-  fieldSpecBuilder.one({ overrides: { name: "total_amount", type: FieldType.number } })
+  ...Array.from({ length: 7 }, () => getFieldSpecMock({ type: FieldType.enum.text })),
+  getFieldSpecMock({ name: "total_amount", type: FieldType.enum.number })
 ];
 
 const meta = preview.meta({
-  args: { template: templateResponseBuilder.one({ overrides: { fields, name: "VAT invoice" } }) },
+  args: { template: getTemplateResponseMock({ fields, name: "VAT invoice" }) },
   component: FieldsToFindCard,
   title: "Features/Extractions/Fields To Find Card"
 });
@@ -26,9 +26,9 @@ EightFields.test("Lists the 8 keys with their types in form order (AC5)", async 
 
 /** Long keys without spaces, so the card has to break them to fit a phone. */
 const longFields = [
-  fieldSpecBuilder.one({ overrides: { name: "supplier_value_added_tax_identification_number" } }),
-  fieldSpecBuilder.one({ overrides: { name: "total_amount_due_including_all_taxes_and_discounts" } }),
-  ...fieldSpecBuilder.many(6)
+  getFieldSpecMock({ name: "supplier_value_added_tax_identification_number" }),
+  getFieldSpecMock({ name: "total_amount_due_including_all_taxes_and_discounts" }),
+  ...Array.from({ length: 6 }, () => getFieldSpecMock())
 ];
 
 /** Storybook's preset phones are 320 and 414 px wide; the flow is checked on a 375 px phone. */
@@ -37,7 +37,7 @@ const PHONE_VIEWPORTS = {
 } as const;
 
 export const PhoneWidth = meta.story({
-  args: { template: templateResponseBuilder.one({ overrides: { fields: longFields, name: "Supplier invoice" } }) },
+  args: { template: getTemplateResponseMock({ fields: longFields, name: "Supplier invoice" }) },
   decorators: [
     (Story) => (
       <div className="w-[375px]" data-testid="phone">

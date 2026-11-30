@@ -1,7 +1,7 @@
+import { getGetReadinessMockHandler, getGetReadinessResponseMock } from "@form-lens/api-client/mocks/health";
 import { SidebarProvider } from "@szum-tech/design-system";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
-
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -23,7 +23,7 @@ describe("ApiStatus (server-rendered first state)", () => {
   });
 
   it("renders API connected with the host when the API is ready (AC3)", async () => {
-    server.use(http.get(apiUrl("/health/ready"), () => HttpResponse.json({ status: "ready" })));
+    server.use(getGetReadinessMockHandler());
 
     const html = renderToStaticMarkup(<SidebarProvider>{await ApiStatus()}</SidebarProvider>);
 
@@ -47,7 +47,7 @@ describe("ApiStatus (server-rendered first state)", () => {
     server.use(
       http.get(apiUrl("/health/ready"), () => {
         asked.push(connection.mock.calls.length);
-        return HttpResponse.json({ status: "ready" });
+        return HttpResponse.json(getGetReadinessResponseMock());
       })
     );
 

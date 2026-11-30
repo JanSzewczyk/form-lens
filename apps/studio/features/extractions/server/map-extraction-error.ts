@@ -1,8 +1,8 @@
 import "server-only";
 
-import { z } from "zod";
+import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 
-import { type SubmitFailure, SubmitFailureKind, submitFailureSchema } from "~/features/extractions/schemas/extraction";
+import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/schemas/extraction";
 
 const MESSAGE = {
   busy: "FormLens is busy reading other documents. Try again in a moment.",
@@ -15,10 +15,10 @@ const MESSAGE = {
 /** The statuses with which the API refuses the file itself (empty, too large, unsupported type, unreadable request). */
 const FILE_STATUSES: ReadonlyArray<number> = [400, 413, 415, 422];
 
-const problemSchema = z.object({ detail: z.string().nullish() });
+const problemSchema = ProblemDetail.pick({ detail: true });
 
 function failure(kind: SubmitFailureKind, error: string): SubmitFailure {
-  return submitFailureSchema.parse({ error, kind, success: false });
+  return { error, kind, success: false };
 }
 
 /** `Retry-After` in whole seconds; 0, the HTTP-date form and anything unreadable give `undefined`. */

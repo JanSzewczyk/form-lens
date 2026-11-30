@@ -1,8 +1,8 @@
 import "server-only";
 
+import { getReadiness } from "@form-lens/api-client/client/health";
 import { env } from "~/data/env/server";
 import { type ApiHealth, ApiHealthStatus } from "~/lib/api-health-types";
-import { getReadiness } from "~/lib/formlens-api";
 import { createLogger } from "~/lib/logger";
 
 const log = createLogger({ module: "api-health" });

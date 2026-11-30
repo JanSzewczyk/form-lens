@@ -10,11 +10,17 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import {
+  HealthResponse
+} from '../model/health-response.zod';
+
 import type {
-  HealthResponse,
-  ProblemDetail,
+  ProblemDetail
+} from '../model/problem-detail.zod';
+
+import {
   ReadinessResponse
-} from '../model';
+} from '../model/readiness-response.zod';
 
 import { customFetch } from '../../fetcher';
 
@@ -51,7 +57,8 @@ export const getHealth = async ( options?: Parameters<typeof customFetch>[1]): P
     ...options,
     method: 'GET'
 
-
+    ,
+    schema: HealthResponse
   }
 );}
 
@@ -97,7 +104,8 @@ export const getReadiness = async ( options?: Parameters<typeof customFetch>[1])
     ...options,
     method: 'GET'
 
-
+    ,
+    schema: ReadinessResponse
   }
 );}
 

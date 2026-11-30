@@ -1,14 +1,15 @@
 "use server";
 
+import { ApiResponseValidationError } from "@form-lens/api-client";
+import {
+  cancelExtraction as cancelExtractionRequest,
+  createExtraction
+} from "@form-lens/api-client/client/extractions";
+import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { maxUploadMb } from "~/data/env/server";
-import {
-  CancelFailureKind,
-  type CancelResult,
-  extractionViewSchema,
-  type SubmitFailure
-} from "~/features/extractions/schemas/extraction";
+import { CancelFailureKind, type CancelResult, type SubmitFailure } from "~/features/extractions/schemas/extraction";
 import { loadExtraction } from "~/features/extractions/server/load-extraction";
 import {
   mapExtractionProblem,
@@ -16,7 +17,6 @@ import {
   mapInvalidFile
 } from "~/features/extractions/server/map-extraction-error";
 import { checkFile } from "~/features/extractions/utils/accepted-file";
-import { cancelExtraction as cancelExtractionRequest, createExtraction } from "~/lib/formlens-api";
 import { createLogger } from "~/lib/logger";
 
 const log = createLogger({ module: "extractions-actions" });
@@ -33,7 +33,7 @@ const submitInputSchema = z.object({
 const LOCATION_BASE = "http://location.invalid";
 
 /** The problem fields safe to log: the whole body may repeat what the user sent, such as the file name. */
-const loggedProblemSchema = z.object({ title: z.string().optional(), type: z.string().optional() });
+const loggedProblemSchema = ProblemDetail.pick({ title: true, type: true }).partial();
 
 /**
  * The extraction id from a `Location` such as `/v1/extractions/<id>` (relative or absolute, with or without a query), or
@@ -167,15 +167,8 @@ export async function cancelExtraction(extractionId: string): Promise<CancelResu
       signal: AbortSignal.timeout(CANCEL_TIMEOUT_MS)
     });
     if (answer.status === 200) {
-      const parsed = extractionViewSchema.safeParse(answer.data);
-      if (parsed.success) {
-        log.withMetadata({ extractionId, operation: "cancelExtraction" }).info("Extraction cancelled");
-        return { extraction: parsed.data, success: true };
-      }
-      log
-        .withMetadata({ extractionId, operation: "cancelExtraction" })
-        .error("Cancelled extraction has an unexpected shape");
-      return cancelUnavailable;
+      log.withMetadata({ extractionId, operation: "cancelExtraction" }).info("Extraction cancelled");
+      return { extraction: answer.data, success: true };
     }
     /** The documented statuses are 404, 409 and 422, but a proxy or a crash can answer anything. */
     const refused: { data: unknown; status: number } = answer;
@@ -193,6 +186,12 @@ export async function cancelExtraction(extractionId: string): Promise<CancelResu
     }
     return refused.status === 404 || refused.status === 422 ? cancelNotFound : cancelUnavailable;
   } catch (error) {
+    if (error instanceof ApiResponseValidationError) {
+      log
+        .withMetadata({ extractionId, operation: "cancelExtraction" })
+        .error("Cancelled extraction has an unexpected shape");
+      return cancelUnavailable;
+    }
     log
       .withError(error)
       .withMetadata({ extractionId, operation: "cancelExtraction" })

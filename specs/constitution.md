@@ -31,7 +31,7 @@
 ### @form-lens/api-client (`packages/api-client`)
 
 - **Runtime:** Node ≥ 26, TypeScript 7
-- **Framework:** Orval generates the client from `apps/api/openapi.json` into `src/generated`
+- **Framework:** Orval generates the client, Zod schemas, Faker factories and MSW handlers from `apps/api/openapi.json` into `src/generated` (no barrels; subpath exports `client/*`, `schemas/*`, `mocks/*`)
 - **Tests:** Vitest (`src/**/*.test.ts`, Node) for the hand-written code (`src/fetcher.ts`, the entry point); `generate:check` fails when the generated code drifts from the spec
 - **Lint / format:** `tsc --noEmit`
 

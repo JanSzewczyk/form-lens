@@ -1,7 +1,8 @@
+import { getGetExtractionMockHandler } from "@form-lens/api-client/mocks/extractions";
+import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
-import { extractionResponseBuilder } from "~/features/extractions/utils/extraction.builder";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -16,10 +17,13 @@ describe("loadExtraction", () => {
 
   it("returns the view of a 200, with the submit-time fields, file name and form name", async () => {
     const fields = [{ name: "invoice_number", required: true, type: "text" }];
-    const extraction = extractionResponseBuilder.one({
-      overrides: { fields, filename: "invoice_118_2026.pdf", template_name: "VAT invoice" }
+    const extraction = getExtractionResponseMock({
+      fields,
+      filename: "invoice_118_2026.pdf",
+      missing_required: [],
+      template_name: "VAT invoice"
     });
-    server.use(http.get(apiUrl(`/v1/extractions/${extraction.id}`), () => HttpResponse.json(extraction)));
+    server.use(getGetExtractionMockHandler(extraction));
 
     await expect(loadExtraction(extraction.id)).resolves.toEqual({
       extraction: {
@@ -39,13 +43,13 @@ describe("loadExtraction", () => {
   });
 
   it("reads a cancelled extraction", async () => {
-    const extraction = extractionResponseBuilder.one({ overrides: { status: ExtractionViewStatus.cancelled } });
-    server.use(http.get(apiUrl("/v1/extractions/:id"), () => HttpResponse.json(extraction)));
+    const extraction = getExtractionResponseMock({ status: ExtractionStatus.enum.cancelled });
+    server.use(getGetExtractionMockHandler(extraction));
 
     const result = await loadExtraction(extraction.id);
 
     expect(result.status === ExtractionResultStatus.found ? result.extraction.status : null).toBe(
-      ExtractionViewStatus.cancelled
+      ExtractionStatus.enum.cancelled
     );
   });
 

@@ -1,4 +1,5 @@
-import { FieldType, type TemplateResponse } from "@form-lens/api-client";
+import { FieldType } from "@form-lens/api-client/schemas/field-type";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
 
@@ -15,7 +16,10 @@ function buildTemplate(overrides: Partial<TemplateResponse> & { fieldCount?: num
   return {
     created_at: "2026-01-02T08:00:00Z",
     description: "Fields of a supplier invoice.",
-    fields: Array.from({ length: fieldCount }, (_, index) => ({ name: `field_${index + 1}`, type: FieldType.text })),
+    fields: Array.from({ length: fieldCount }, (_, index) => ({
+      name: `field_${index + 1}`,
+      type: FieldType.enum.text
+    })),
     id: "template-1",
     json_schema: {},
     last_used_at: null,

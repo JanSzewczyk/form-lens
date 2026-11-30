@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ProblemDetail } from "@form-lens/api-client";
+import type { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import type { ZodError } from "zod";
 
 import {

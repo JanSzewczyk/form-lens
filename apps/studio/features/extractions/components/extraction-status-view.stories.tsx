@@ -1,15 +1,12 @@
-import { type ExtractionResponse, FailureReason } from "@form-lens/api-client";
+import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import type { ExtractionResponse } from "@form-lens/api-client/schemas/extraction-response";
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
+import { FailureReason } from "@form-lens/api-client/schemas/failure-reason";
 import { delay, HttpResponse, http } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { expect, fn, screen, waitFor } from "storybook/test";
 import preview from "~/.storybook/preview";
-import {
-  CancelFailureKind,
-  type CancelResult,
-  type ExtractionView,
-  ExtractionViewStatus
-} from "~/features/extractions/schemas/extraction";
-import { extractionResponseBuilder } from "~/features/extractions/utils/extraction.builder";
+import { CancelFailureKind, type CancelResult, type ExtractionView } from "~/features/extractions/schemas/extraction";
 
 import { ExtractionStatusView } from "./extraction-status-view";
 
@@ -21,18 +18,20 @@ const FIELDS: ExtractionView["fields"] = [
 ];
 
 function viewWith(overrides: Partial<ExtractionResponse>): ExtractionView {
-  return extractionResponseBuilder.one({
-    overrides: {
-      fields: FIELDS,
-      filename: "invoice_118_2026.pdf",
-      id: "10000000-0000-4000-8000-000000000118",
-      template_name: "VAT invoice",
-      ...overrides
-    }
+  return getExtractionResponseMock({
+    created_at: "2026-11-26T08:00:00Z",
+    error: null,
+    fields: FIELDS,
+    filename: "invoice_118_2026.pdf",
+    id: "10000000-0000-4000-8000-000000000118",
+    missing_required: [],
+    result: null,
+    template_name: "VAT invoice",
+    ...overrides
   });
 }
 
-const PENDING = viewWith({ status: ExtractionViewStatus.pending });
+const PENDING = viewWith({ status: ExtractionStatus.enum.pending });
 
 /** Records every check of the rendered extraction the Studio route receives, with the request's cache mode and path. */
 const checkSpy = fn<(check: { cache: RequestCache; pathname: string }) => void>();
@@ -135,7 +134,7 @@ Pending.test("Shows Cancel job while the extraction waits in the queue (AC31)", 
   await expect(canvas.getByRole("button", { name: "Cancel job" })).toBeEnabled();
 });
 
-export const Running = meta.story({ args: { initial: viewWith({ status: ExtractionViewStatus.running }) } });
+export const Running = meta.story({ args: { initial: viewWith({ status: ExtractionStatus.enum.running }) } });
 
 Running.test(
   "Disables Cancel job while the confirmed cancel is on its way and sends it once (AC30)",
@@ -152,7 +151,7 @@ Running.test(
     await expect(cancelMock).toHaveBeenCalledOnce();
     await expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
-    answer.resolve({ extraction: viewWith({ status: ExtractionViewStatus.cancelled }), success: true });
+    answer.resolve({ extraction: viewWith({ status: ExtractionStatus.enum.cancelled }), success: true });
     await expect(await canvas.findByText("The extraction was cancelled")).toBeVisible();
   }
 );
@@ -174,7 +173,7 @@ const COMPLETED = viewWith({
   ],
   missing_required: ["due_date"],
   result: { due_date: null, invoice_number: "FV/1/2026", paid: null },
-  status: ExtractionViewStatus.completed
+  status: ExtractionStatus.enum.completed
 });
 
 export const Completed = meta.story({ args: { initial: COMPLETED } });
@@ -202,8 +201,8 @@ Completed.test("Shows no Cancel job and sends no checks (AC31)", async ({ canvas
 });
 
 const FAILED = viewWith({
-  error: { message: "The document could not be parsed.", reason: FailureReason.parse_failed },
-  status: ExtractionViewStatus.failed
+  error: { message: "The document could not be parsed.", reason: FailureReason.enum.parse_failed },
+  status: ExtractionStatus.enum.failed
 });
 
 export const Failed = meta.story({ args: { initial: FAILED } });
@@ -220,7 +219,7 @@ Failed.test(
   }
 );
 
-export const Cancelled = meta.story({ args: { initial: viewWith({ status: ExtractionViewStatus.cancelled }) } });
+export const Cancelled = meta.story({ args: { initial: viewWith({ status: ExtractionStatus.enum.cancelled }) } });
 
 Cancelled.test("Shows the extraction as cancelled, without Cancel job (AC31)", async ({ canvas }) => {
   await expect(canvas.getByText("The extraction was cancelled")).toBeVisible();
@@ -234,7 +233,7 @@ export const CancelWhilePolling = meta.story({
     answerChecksWith(context, [json(PENDING)]);
     cancelMock.mockImplementation((extractionId) =>
       Promise.resolve({
-        extraction: viewWith({ id: extractionId, status: ExtractionViewStatus.cancelled }),
+        extraction: viewWith({ id: extractionId, status: ExtractionStatus.enum.cancelled }),
         success: true
       })
     );
@@ -407,8 +406,8 @@ export const LiveUpdates = meta.story({
   args: { intervalMs: FAST_INTERVAL_MS },
   beforeEach: (context) => {
     answerChecksWith(context, [
-      json(viewWith({ status: ExtractionViewStatus.running })),
-      json(viewWith({ status: ExtractionViewStatus.completed }))
+      json(viewWith({ status: ExtractionStatus.enum.running })),
+      json(viewWith({ status: ExtractionStatus.enum.completed }))
     ]);
   }
 });
@@ -435,7 +434,7 @@ export const Unreachable = meta.story({
     answerChecksWith(context, [
       () => HttpResponse.error(),
       statusCode(502),
-      json(viewWith({ status: ExtractionViewStatus.running }))
+      json(viewWith({ status: ExtractionStatus.enum.running }))
     ]);
   }
 });
@@ -467,7 +466,7 @@ GoneWhilePolling.test(
 );
 
 export const NoFileName = meta.story({
-  args: { initial: viewWith({ filename: null, status: ExtractionViewStatus.pending }) }
+  args: { initial: viewWith({ filename: null, status: ExtractionStatus.enum.pending }) }
 });
 
 NoFileName.test("Shows only the form when the extraction kept no file name", async ({ canvas }) => {
@@ -538,7 +537,7 @@ export const OpenedInHiddenTab = meta.story({
   // A minute between checks: a check within a few seconds can only be the one made when the tab shows.
   args: { intervalMs: 60_000 },
   beforeEach: (context) => {
-    answerChecksWith(context, [json(viewWith({ status: ExtractionViewStatus.running }))]);
+    answerChecksWith(context, [json(viewWith({ status: ExtractionStatus.enum.running }))]);
     return fakeTabVisibility(true);
   },
   name: "Opened in a hidden tab"
@@ -565,7 +564,7 @@ const HIDDEN_TAB_INTERVAL_MS = 1000;
 export const HiddenWhilePolling = meta.story({
   args: { intervalMs: HIDDEN_TAB_INTERVAL_MS },
   beforeEach: (context) => {
-    answerChecksWith(context, [json(viewWith({ status: ExtractionViewStatus.pending }))]);
+    answerChecksWith(context, [json(viewWith({ status: ExtractionStatus.enum.pending }))]);
     return fakeTabVisibility(false);
   },
   name: "Hidden while polling"
@@ -597,11 +596,11 @@ HiddenWhilePolling.test(
 
 export const ReopenedWhileRunning = meta.story({
   // No intervalMs: the page renders the view with the production interval.
-  args: { initial: viewWith({ status: ExtractionViewStatus.running }) },
+  args: { initial: viewWith({ status: ExtractionStatus.enum.running }) },
   beforeEach: (context) => {
     answerChecksWith(context, [
-      json(viewWith({ status: ExtractionViewStatus.running })),
-      json(viewWith({ status: ExtractionViewStatus.completed }))
+      json(viewWith({ status: ExtractionStatus.enum.running })),
+      json(viewWith({ status: ExtractionStatus.enum.completed }))
     ]);
   },
   name: "Reopened while running"

@@ -1,9 +1,5 @@
-import {
-  type ExtractionView,
-  type ExtractionViewStatus,
-  extractionViewSchema,
-  FINAL_STATUSES
-} from "~/features/extractions/schemas/extraction";
+import type { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
+import { type ExtractionView, extractionViewSchema, FINAL_STATUSES } from "~/features/extractions/schemas/extraction";
 
 export const ExtractionPollUpdateKind = {
   found: "found",
@@ -22,7 +18,7 @@ type VisibilitySource = Pick<Document, "hidden" | "addEventListener" | "removeEv
 
 type ExtractionPollerOptions = {
   url: string;
-  initialStatus: ExtractionViewStatus;
+  initialStatus: ExtractionStatus;
   /** Time between checks; 3 s unless a story or test needs another. */
   intervalMs?: number;
   /** Only tests pass one; the browser's `fetch` otherwise. */

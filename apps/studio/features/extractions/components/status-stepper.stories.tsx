@@ -1,11 +1,11 @@
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
-import { ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
 
 import { StatusStepper } from "./status-stepper";
 
 const meta = preview.meta({
-  args: { status: ExtractionViewStatus.pending },
+  args: { status: ExtractionStatus.enum.pending },
   component: StatusStepper,
   title: "Features/Extractions/Status Stepper"
 });
@@ -17,13 +17,13 @@ Pending.test("Marks Uploaded completed and Waiting in queue current (AC19)", asy
   await expect(canvasElement.querySelector('[data-state="completed"]')).toHaveTextContent("Uploaded");
 });
 
-export const Running = meta.story({ args: { status: ExtractionViewStatus.running } });
+export const Running = meta.story({ args: { status: ExtractionStatus.enum.running } });
 
 Running.test("Marks Reading document current (AC20)", async ({ canvas }) => {
   await expect(canvas.getByRole("tab", { current: "step" })).toHaveTextContent("Reading document");
 });
 
-export const Cancelled = meta.story({ args: { status: ExtractionViewStatus.cancelled } });
+export const Cancelled = meta.story({ args: { status: ExtractionStatus.enum.cancelled } });
 
 Cancelled.test("Ends with a completed Cancelled step and no current step", async ({ canvas }) => {
   await expect(canvas.queryByRole("tab", { current: "step" })).not.toBeInTheDocument();

@@ -1,5 +1,11 @@
 "use server";
 
+import {
+  createTemplate as createTemplateRequest,
+  deleteTemplate as deleteTemplateRequest,
+  replaceTemplate
+} from "@form-lens/api-client/client/templates";
+import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -7,11 +13,6 @@ import type { TemplateActionFailure } from "~/features/templates/schemas/templat
 import { type TemplateFormValues, templateFormSchema } from "~/features/templates/schemas/template-form-schema";
 import { mapInvalidInput, mapProblem, mapUnreachable } from "~/features/templates/server/map-service-error";
 import { toTemplateBody } from "~/features/templates/utils/template-mapping";
-import {
-  createTemplate as createTemplateRequest,
-  deleteTemplate as deleteTemplateRequest,
-  replaceTemplate
-} from "~/lib/formlens-api";
 import { createLogger } from "~/lib/logger";
 import { setToastCookie } from "~/lib/toast/server/toast.cookie";
 
@@ -51,17 +52,9 @@ function isTemplateId(templateId: string): boolean {
   return templateIdSchema.safeParse(templateId).success;
 }
 
-const problemSchema = z.object({
-  detail: z.string().nullish(),
-  errors: z
-    .array(z.object({ loc: z.array(z.union([z.string(), z.number()])), msg: z.string(), type: z.string() }))
-    .nullish(),
-  status: z.number(),
-  title: z.string()
-});
-
+/** Error bodies are not checked by the client (only success bodies are), so a refusal is read here. */
 function problemOf(data: unknown) {
-  const parsed = problemSchema.safeParse(data);
+  const parsed = ProblemDetail.safeParse(data);
   return parsed.success ? parsed.data : undefined;
 }
 

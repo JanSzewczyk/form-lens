@@ -1,6 +1,7 @@
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { type ExtractionView, ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
+import type { ExtractionView } from "~/features/extractions/schemas/extraction";
 
 import { type ExtractionPollUpdate, ExtractionPollUpdateKind, startExtractionPoller } from "./extraction-poller";
 
@@ -11,12 +12,13 @@ import { type ExtractionPollUpdate, ExtractionPollUpdateKind, startExtractionPol
 const URL = "/api/extractions/10000000-0000-4000-8000-000000000001";
 const INTERVAL_MS = 3000;
 
-function viewWith(status: ExtractionViewStatus): ExtractionView {
+function viewWith(status: ExtractionStatus): ExtractionView {
   return {
     created_at: "2026-11-26T08:00:00Z",
     fields: [{ name: "invoice_number", required: true, type: "text" }],
     filename: "invoice_118_2026.pdf",
     id: "10000000-0000-4000-8000-000000000001",
+    missing_required: [],
     status,
     template_id: "00000000-0000-4000-8000-000000000001",
     template_name: "VAT invoice"
@@ -36,10 +38,10 @@ type Answer = () => Promise<Response>;
 
 /** Starts a poller whose route answers in turn with `answers` (the last one repeats). */
 function setup({
-  initialStatus = ExtractionViewStatus.pending,
-  answers = [() => Promise.resolve(Response.json(viewWith(ExtractionViewStatus.pending)))]
+  initialStatus = ExtractionStatus.enum.pending,
+  answers = [() => Promise.resolve(Response.json(viewWith(ExtractionStatus.enum.pending)))]
 }: {
-  initialStatus?: ExtractionViewStatus;
+  initialStatus?: ExtractionStatus;
   answers?: Array<Answer>;
 } = {}) {
   const visibility = new FakeDocument();
@@ -61,7 +63,7 @@ function setup({
   return { fetchImpl, stop, updates, visibility };
 }
 
-function json(status: ExtractionViewStatus): Answer {
+function json(status: ExtractionStatus): Answer {
   return () => Promise.resolve(Response.json(viewWith(status)));
 }
 
@@ -93,10 +95,12 @@ describe("startExtractionPoller", () => {
   });
 
   it("checks every 3000 ms when no interval is given", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(viewWith(ExtractionViewStatus.pending))));
+    const fetchImpl = vi.fn<typeof fetch>(() =>
+      Promise.resolve(Response.json(viewWith(ExtractionStatus.enum.pending)))
+    );
     const stop = startExtractionPoller({
       fetchImpl,
-      initialStatus: ExtractionViewStatus.pending,
+      initialStatus: ExtractionStatus.enum.pending,
       onUpdate: () => undefined,
       url: URL,
       visibility: new FakeDocument() as unknown as Document
@@ -116,18 +120,18 @@ describe("startExtractionPoller", () => {
 
   it("reports pending, running and completed in turn within 3 s each, then stops (AC21, AC22)", async () => {
     const { fetchImpl, updates } = setup({
-      answers: [json(ExtractionViewStatus.running), json(ExtractionViewStatus.completed)]
+      answers: [json(ExtractionStatus.enum.running), json(ExtractionStatus.enum.completed)]
     });
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     expect(updates.at(-1)).toEqual({
-      extraction: viewWith(ExtractionViewStatus.running),
+      extraction: viewWith(ExtractionStatus.enum.running),
       kind: ExtractionPollUpdateKind.found
     });
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     expect(updates.at(-1)).toEqual({
-      extraction: viewWith(ExtractionViewStatus.completed),
+      extraction: viewWith(ExtractionStatus.enum.completed),
       kind: ExtractionPollUpdateKind.found
     });
 
@@ -135,7 +139,7 @@ describe("startExtractionPoller", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it.each([ExtractionViewStatus.completed, ExtractionViewStatus.failed, ExtractionViewStatus.cancelled])(
+  it.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
     "never checks an extraction that is already %s, not even when the tab comes back (AC22)",
     async (status) => {
       const { fetchImpl, visibility } = setup({ initialStatus: status });
@@ -150,7 +154,7 @@ describe("startExtractionPoller", () => {
   );
 
   it("stops at failed and cancelled answers too (AC22)", async () => {
-    const { fetchImpl, visibility } = setup({ answers: [json(ExtractionViewStatus.failed)] });
+    const { fetchImpl, visibility } = setup({ answers: [json(ExtractionStatus.enum.failed)] });
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     visibility.setHidden(true);
@@ -160,7 +164,7 @@ describe("startExtractionPoller", () => {
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
-  it.each([ExtractionViewStatus.completed, ExtractionViewStatus.failed, ExtractionViewStatus.cancelled])(
+  it.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
     "stops after an answer of %s, even when the tab comes back (AC22)",
     async (status) => {
       const { fetchImpl, updates, visibility } = setup({ answers: [json(status)] });
@@ -178,10 +182,12 @@ describe("startExtractionPoller", () => {
   it("started in a hidden tab, sends nothing until the tab is visible, then checks at once (AC23)", async () => {
     const visibility = new FakeDocument();
     visibility.hidden = true;
-    const fetchImpl = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(viewWith(ExtractionViewStatus.pending))));
+    const fetchImpl = vi.fn<typeof fetch>(() =>
+      Promise.resolve(Response.json(viewWith(ExtractionStatus.enum.pending)))
+    );
     const stop = startExtractionPoller({
       fetchImpl,
-      initialStatus: ExtractionViewStatus.pending,
+      initialStatus: ExtractionStatus.enum.pending,
       intervalMs: INTERVAL_MS,
       onUpdate: () => undefined,
       url: URL,
@@ -233,7 +239,7 @@ describe("startExtractionPoller", () => {
     expect(fetchImpl).toHaveBeenCalledOnce();
 
     visibility.setHidden(true);
-    answer(Response.json(viewWith(ExtractionViewStatus.running)));
+    answer(Response.json(viewWith(ExtractionStatus.enum.running)));
     await vi.advanceTimersByTimeAsync(INTERVAL_MS * 10);
 
     expect(fetchImpl).toHaveBeenCalledOnce();
@@ -242,7 +248,7 @@ describe("startExtractionPoller", () => {
 
   it("aborts a check in flight when the tab comes back, so only one chain runs", async () => {
     const { fetchImpl, visibility, updates, stop } = setup({
-      answers: [() => new Promise<Response>(() => undefined), json(ExtractionViewStatus.running)]
+      answers: [() => new Promise<Response>(() => undefined), json(ExtractionStatus.enum.running)]
     });
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     const firstSignal = fetchImpl.mock.calls[0]?.[1]?.signal;
@@ -253,7 +259,7 @@ describe("startExtractionPoller", () => {
 
     expect(firstSignal?.aborted).toBe(true);
     expect(updates).toEqual([
-      { extraction: viewWith(ExtractionViewStatus.running), kind: ExtractionPollUpdateKind.found }
+      { extraction: viewWith(ExtractionStatus.enum.running), kind: ExtractionPollUpdateKind.found }
     ]);
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -265,7 +271,7 @@ describe("startExtractionPoller", () => {
       answers: [
         statusCode(502),
         () => Promise.reject(new TypeError("Failed to fetch")),
-        json(ExtractionViewStatus.running)
+        json(ExtractionStatus.enum.running)
       ]
     });
 
@@ -275,7 +281,7 @@ describe("startExtractionPoller", () => {
     expect(updates.at(-1)).toEqual({ kind: ExtractionPollUpdateKind.unreachable });
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
     expect(updates.at(-1)).toEqual({
-      extraction: viewWith(ExtractionViewStatus.running),
+      extraction: viewWith(ExtractionStatus.enum.running),
       kind: ExtractionPollUpdateKind.found
     });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -309,7 +315,7 @@ describe("startExtractionPoller", () => {
     const signal = fetchImpl.mock.calls[0]?.[1]?.signal;
 
     stop();
-    answer(Response.json(viewWith(ExtractionViewStatus.running)));
+    answer(Response.json(viewWith(ExtractionStatus.enum.running)));
     visibility.setHidden(true);
     visibility.setHidden(false);
     await vi.advanceTimersByTimeAsync(INTERVAL_MS * 5);

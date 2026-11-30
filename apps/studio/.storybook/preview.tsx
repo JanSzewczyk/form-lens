@@ -1,3 +1,4 @@
+import { faker } from "@faker-js/faker";
 import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
 import { DocsContainer, type DocsContainerProps } from "@storybook/addon-docs/blocks";
@@ -12,6 +13,10 @@ import dark from "./theme/dark";
 import light from "./theme/light";
 
 import "../app/globals.css";
+
+// Stories build their API data with the Faker factories of `@form-lens/api-client/mocks` when their module loads; the
+// seed set before that keeps every render of a story, and its screenshot, the same.
+faker.seed(20_261_130);
 
 export function DarkModeDocsContainer(props: DocsContainerProps) {
   const [isDark, setDark] = React.useState(true);

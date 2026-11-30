@@ -11,12 +11,24 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
-  BodyCreateExtraction,
-  ExtractionPage,
-  ExtractionResponse,
-  ListExtractionsParams,
+  BodyCreateExtraction
+} from '../model/body-create-extraction.zod';
+
+import {
+  ExtractionPage
+} from '../model/extraction-page.zod';
+
+import {
+  ExtractionResponse
+} from '../model/extraction-response.zod';
+
+import type {
+  ListExtractionsParams
+} from '../model/list-extractions-params.zod';
+
+import type {
   ProblemDetail
-} from '../model';
+} from '../model/problem-detail.zod';
 
 import { customFetch } from '../../fetcher';
 
@@ -77,7 +89,8 @@ export const listExtractions = async (params?: ListExtractionsParams, options?: 
     ...options,
     method: 'GET'
 
-
+    ,
+    schema: ExtractionPage
   }
 );}
 
@@ -154,7 +167,8 @@ formData.append(`template_id`, bodyCreateExtraction.template_id);
     ...options,
     method: 'POST'
     ,
-    body: formData
+    body: formData,
+    schema: ExtractionResponse
   }
 );}
 
@@ -207,7 +221,8 @@ export const getExtraction = async (extractionId: string, options?: Parameters<t
     ...options,
     method: 'GET'
 
-
+    ,
+    schema: ExtractionResponse
   }
 );}
 
@@ -264,7 +279,8 @@ export const cancelExtraction = async (extractionId: string, options?: Parameter
     ...options,
     method: 'POST'
 
-
+    ,
+    schema: ExtractionResponse
   }
 );}
 

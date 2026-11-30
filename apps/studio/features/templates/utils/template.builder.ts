@@ -1,6 +1,4 @@
-import type { FieldSpec, TemplateResponse } from "@form-lens/api-client";
-import { FieldType } from "@form-lens/api-client";
-import { build, type Overrides, oneOf, sequence } from "mimicry-js";
+import { build, type Overrides } from "mimicry-js";
 
 import {
   TemplateFieldType,
@@ -13,6 +11,9 @@ type BuildConfig<T> = { overrides?: Overrides<T> };
 /**
  * The part of a mimicry-js builder these tests use. Typing the builders with it fixes the result type: the library's
  * own `one<Result>` takes its `Result` from where the call sits, so in a story's `args` it came out as `T | undefined`.
+ *
+ * These builders make the editor's form values, which the API does not know; API shapes come from the factories in
+ * `@form-lens/api-client/mocks/model`.
  */
 type Builder<T> = {
   many(count: number, config?: BuildConfig<T>): Array<T>;
@@ -39,34 +40,5 @@ export const templateFormValuesBuilder: Builder<TemplateFormValues> = build<Temp
     description: "",
     fields: () => [fieldValuesBuilder.one({ overrides: { key: "invoice_number" } })],
     name: "Invoice"
-  }
-});
-
-/** A field as the API stores it. */
-export const fieldSpecBuilder: Builder<FieldSpec> = build<FieldSpec>({
-  fields: {
-    allowed_values: null,
-    description: "",
-    maximum: null,
-    minimum: null,
-    name: sequence((counter) => `field_${counter}`),
-    pattern: null,
-    required: false,
-    type: oneOf(FieldType.text, FieldType.number, FieldType.date)
-  }
-});
-
-/** A template as the API returns it; a sequence gives every one its own id and name. */
-export const templateResponseBuilder: Builder<TemplateResponse> = build<TemplateResponse>({
-  fields: {
-    created_at: "2026-01-02T08:00:00Z",
-    description: "A form.",
-    fields: () => [fieldSpecBuilder.one()],
-    id: sequence((counter) => `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`),
-    json_schema: {},
-    last_used_at: null,
-    name: sequence((counter) => `Form ${counter}`),
-    updated_at: "2026-01-02T08:00:00Z",
-    version: 1
   }
 });

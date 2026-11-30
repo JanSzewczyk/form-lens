@@ -1,7 +1,13 @@
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
+import {
+  getGetTemplateMockHandler,
+  getListTemplatesMockHandler,
+  getListTemplatesResponseMock
+} from "@form-lens/api-client/mocks/templates";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { fieldSpecBuilder, templateResponseBuilder } from "~/features/templates/utils/template.builder";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -43,8 +49,12 @@ beforeEach(() => {
 
 describe("New document page", () => {
   it("shows Choose form with a card per form when no template is chosen (AC1)", async () => {
-    const forms = templateResponseBuilder.many(2);
-    server.use(http.get(apiUrl("/v1/templates"), () => HttpResponse.json({ items: forms, total: forms.length })));
+    const forms = Array.from({ length: 2 }, () => getTemplateResponseMock());
+    server.use(
+      getListTemplatesMockHandler(
+        getListTemplatesResponseMock({ items: forms, limit: 12, offset: 0, total: forms.length })
+      )
+    );
 
     const html = await renderPage({});
 
@@ -59,10 +69,12 @@ describe("New document page", () => {
   it("sends the search to the API and keeps it in the box (AC2)", async () => {
     const searched: Array<string | null> = [];
     server.use(
-      http.get(apiUrl("/v1/templates"), ({ request }) => {
+      getListTemplatesMockHandler(({ request }) => {
         searched.push(new URL(request.url).searchParams.get("search"));
-        return HttpResponse.json({
-          items: [templateResponseBuilder.one({ overrides: { name: "VAT invoice" } })],
+        return getListTemplatesResponseMock({
+          items: [getTemplateResponseMock({ name: "VAT invoice" })],
+          limit: 12,
+          offset: 0,
           total: 1
         });
       })
@@ -76,14 +88,12 @@ describe("New document page", () => {
   });
 
   it("shows the Upload step with the chosen form, its fields and the build-time size limit (AC5, AC6, AC12)", async () => {
-    const template = templateResponseBuilder.one({
-      overrides: {
-        fields: fieldSpecBuilder.many(8),
-        id: TEMPLATE_ID,
-        name: "VAT invoice"
-      }
+    const template = getTemplateResponseMock({
+      fields: Array.from({ length: 8 }, () => getFieldSpecMock()),
+      id: TEMPLATE_ID,
+      name: "VAT invoice"
     });
-    server.use(http.get(apiUrl(`/v1/templates/${TEMPLATE_ID}`), () => HttpResponse.json(template)));
+    server.use(getGetTemplateMockHandler(template));
 
     const html = await renderPage({ template: TEMPLATE_ID });
 
@@ -125,7 +135,7 @@ describe("New document page", () => {
   );
 
   it("lets the user page through every form, keeping the search (AC2, AC4)", async () => {
-    const forms = templateResponseBuilder.many(13);
+    const forms = Array.from({ length: 13 }, () => getTemplateResponseMock());
     const asked = servePagedForms(forms);
 
     const first = await renderPage({ q: "invoice" });
@@ -142,7 +152,7 @@ describe("New document page", () => {
   });
 
   it.each([["abc"], ["0"], ["-3"]])("reads page %s as the first page", async (page) => {
-    const asked = servePagedForms(templateResponseBuilder.many(3));
+    const asked = servePagedForms(Array.from({ length: 3 }, () => getTemplateResponseMock()));
 
     await renderPage({ page });
 
@@ -150,7 +160,7 @@ describe("New document page", () => {
   });
 
   it("does not show a page past the last one as an empty list (stricter reading of AC4)", async () => {
-    servePagedForms(templateResponseBuilder.many(13));
+    servePagedForms(Array.from({ length: 13 }, () => getTemplateResponseMock()));
 
     const html = await renderPage({ page: "99" });
 
@@ -173,8 +183,8 @@ describe("New document page", () => {
     ["a UUIDv7 as the API creates it", UUID_V7],
     ["an upper-case UUID", UUID_V7.toUpperCase()]
   ])("loads the form for %s (AC5, AC8)", async (_case, templateId) => {
-    const template = templateResponseBuilder.one({ overrides: { id: templateId, name: "VAT invoice" } });
-    server.use(http.get(apiUrl(`/v1/templates/${templateId}`), () => HttpResponse.json(template)));
+    const template = getTemplateResponseMock({ id: templateId, name: "VAT invoice" });
+    server.use(getGetTemplateMockHandler(template));
 
     const html = await renderPage({ template: templateId });
 
@@ -184,8 +194,8 @@ describe("New document page", () => {
   });
 
   it("trims the spaces around a UUID before loading the form (AC8)", async () => {
-    const template = templateResponseBuilder.one({ overrides: { id: TEMPLATE_ID, name: "VAT invoice" } });
-    server.use(http.get(apiUrl(`/v1/templates/${TEMPLATE_ID}`), () => HttpResponse.json(template)));
+    const template = getTemplateResponseMock({ id: TEMPLATE_ID, name: "VAT invoice" });
+    server.use(getGetTemplateMockHandler(template));
 
     const html = await renderPage({ template: `  ${TEMPLATE_ID}\n` });
 
@@ -196,8 +206,12 @@ describe("New document page", () => {
   it.each([[""], ["   "]])(
     "shows Choose form for the empty template %j and loads no form (AC1, AC8)",
     async (templateId) => {
-      const forms = templateResponseBuilder.many(2);
-      server.use(http.get(apiUrl("/v1/templates"), () => HttpResponse.json({ items: forms, total: forms.length })));
+      const forms = Array.from({ length: 2 }, () => getTemplateResponseMock());
+      server.use(
+        getListTemplatesMockHandler(
+          getListTemplatesResponseMock({ items: forms, limit: 12, offset: 0, total: forms.length })
+        )
+      );
 
       const html = await renderPage({ template: templateId });
 
@@ -210,8 +224,8 @@ describe("New document page", () => {
   );
 
   it("reads only the first of repeated template values: a UUID first loads the form (AC8)", async () => {
-    const template = templateResponseBuilder.one({ overrides: { id: TEMPLATE_ID, name: "VAT invoice" } });
-    server.use(http.get(apiUrl(`/v1/templates/${TEMPLATE_ID}`), () => HttpResponse.json(template)));
+    const template = getTemplateResponseMock({ id: TEMPLATE_ID, name: "VAT invoice" });
+    server.use(getGetTemplateMockHandler(template));
 
     const html = await renderPage({ template: [TEMPLATE_ID, "../extractions"] });
 
@@ -247,15 +261,20 @@ describe("New document page", () => {
 });
 
 /** The API's list endpoint over `forms`, sliced by `offset` and `limit`; returns what each request asked for. */
-function servePagedForms(forms: Array<ReturnType<typeof templateResponseBuilder.one>>) {
+function servePagedForms(forms: Array<TemplateResponse>) {
   const asked: Array<{ limit: string | null; offset: string | null; search: string | null }> = [];
   server.use(
-    http.get(apiUrl("/v1/templates"), ({ request }) => {
+    getListTemplatesMockHandler(({ request }) => {
       const params = new URL(request.url).searchParams;
       asked.push({ limit: params.get("limit"), offset: params.get("offset"), search: params.get("search") });
       const offset = Number(params.get("offset") ?? 0);
       const limit = Number(params.get("limit") ?? 12);
-      return HttpResponse.json({ items: forms.slice(offset, offset + limit), total: forms.length });
+      return getListTemplatesResponseMock({
+        items: forms.slice(offset, offset + limit),
+        limit,
+        offset,
+        total: forms.length
+      });
     })
   );
   return asked;

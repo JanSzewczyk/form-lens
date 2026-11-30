@@ -1,15 +1,17 @@
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import type * as React from "react";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
 import { TemplatesStatus } from "~/features/templates/types/templates-result";
-import { fieldSpecBuilder, templateResponseBuilder } from "~/features/templates/utils/template.builder";
 
 import { ChooseFormList } from "./choose-form-list";
 
-const invoice = templateResponseBuilder.one({
-  overrides: { description: "Supplier invoices", fields: fieldSpecBuilder.many(3), name: "VAT invoice" }
+const invoice = getTemplateResponseMock({
+  description: "Supplier invoices",
+  fields: Array.from({ length: 3 }, () => getFieldSpecMock()),
+  name: "VAT invoice"
 });
-const lease = templateResponseBuilder.one({ overrides: { name: "Lease agreement" } });
+const lease = getTemplateResponseMock({ name: "Lease agreement" });
 
 const meta = preview.meta({
   args: {
@@ -85,7 +87,7 @@ ApiDown.test("Says the forms could not be loaded", async ({ canvas }) => {
   await expect(canvas.getByRole("alert")).toHaveTextContent("The forms could not be loaded");
 });
 
-const third = templateResponseBuilder.one({ overrides: { name: "Delivery note" } });
+const third = getTemplateResponseMock({ name: "Delivery note" });
 
 export const LastOfTwoPagesWithSearch = meta.story({
   args: {
@@ -161,8 +163,9 @@ export const PhoneWidthLongName = meta.story({
       pageSize: 12,
       status: TemplatesStatus.ok,
       templates: [
-        templateResponseBuilder.one({
-          overrides: { description: "Supplier invoices", name: "Supplier_invoice_with_a_very_long_name_and_no_spaces" }
+        getTemplateResponseMock({
+          description: "Supplier invoices",
+          name: "Supplier_invoice_with_a_very_long_name_and_no_spaces"
         })
       ],
       total: 1

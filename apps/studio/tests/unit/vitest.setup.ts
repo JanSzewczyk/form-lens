@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { afterAll, afterEach, beforeAll, vi } from "vitest";
+import { faker } from "@faker-js/faker";
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 import { API_URL, server } from "./msw/server";
 
@@ -9,6 +10,11 @@ vi.mock("server-only", () => ({}));
 vi.stubEnv("FORMLENS_API_URL", API_URL);
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+// The API mocks from `@form-lens/api-client/mocks` draw from Faker: a seed per test keeps every run, and every test on
+// its own, the same.
+beforeEach(() => {
+  faker.seed(20_261_130);
+});
 afterEach(() => {
   server.resetHandlers();
   vi.restoreAllMocks();

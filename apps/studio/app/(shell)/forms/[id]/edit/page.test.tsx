@@ -1,12 +1,10 @@
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
+import { getGetTemplateMockHandler } from "@form-lens/api-client/mocks/templates";
 import * as React from "react";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
-import {
-  fieldSpecBuilder,
-  templateFormValuesBuilder,
-  templateResponseBuilder
-} from "~/features/templates/utils/template.builder";
+import { templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -27,29 +25,27 @@ vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).l
 
 import EditFormPage, { generateMetadata } from "~/app/(shell)/forms/[id]/edit/page";
 
-const stored = templateResponseBuilder.one({
-  overrides: {
-    description: "Supplier invoices",
-    fields: [
-      fieldSpecBuilder.one({
-        overrides: {
-          allowed_values: null,
-          description: "Top right",
-          name: "invoice_number",
-          pattern: "^INV-",
-          required: true,
-          type: "text"
-        }
-      })
-    ],
-    name: "VAT invoice",
-    version: 3
-  }
+const stored = getTemplateResponseMock({
+  description: "Supplier invoices",
+  fields: [
+    getFieldSpecMock({
+      allowed_values: null,
+      description: "Top right",
+      maximum: null,
+      minimum: null,
+      name: "invoice_number",
+      pattern: "^INV-",
+      required: true,
+      type: "text"
+    })
+  ],
+  name: "VAT invoice",
+  version: 3
 });
 
 /** The API answers a read of one template. */
 function apiHasTemplate(template = stored) {
-  server.use(http.get(apiUrl("/v1/templates/:id"), () => HttpResponse.json(template)));
+  server.use(getGetTemplateMockHandler(template));
 }
 
 function params(id: string) {

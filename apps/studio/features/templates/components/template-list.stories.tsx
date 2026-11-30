@@ -1,4 +1,5 @@
-import { FieldType, type TemplateResponse } from "@form-lens/api-client";
+import { FieldType } from "@form-lens/api-client/schemas/field-type";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
 import { type TemplatesResult, TemplatesStatus } from "~/features/templates/types/templates-result";
@@ -11,7 +12,7 @@ function buildTemplate(overrides: Partial<TemplateResponse>): TemplateResponse {
   return {
     created_at: "2026-01-02T08:00:00Z",
     description: "A form.",
-    fields: [{ name: "invoice_number", type: FieldType.text }],
+    fields: [{ name: "invoice_number", type: FieldType.enum.text }],
     id: "template-1",
     json_schema: {},
     last_used_at: null,
@@ -26,8 +27,8 @@ const THREE_TEMPLATES: Array<TemplateResponse> = [
   buildTemplate({
     description: "Supplier invoice with VAT.",
     fields: [
-      { name: "invoice_number", type: FieldType.text },
-      { name: "total", type: FieldType.number }
+      { name: "invoice_number", type: FieldType.enum.text },
+      { name: "total", type: FieldType.enum.number }
     ],
     id: "t-1",
     last_used_at: "2026-11-18T09:00:00Z",
@@ -37,9 +38,9 @@ const THREE_TEMPLATES: Array<TemplateResponse> = [
   buildTemplate({
     description: "Delivery note.",
     fields: [
-      { name: "number", type: FieldType.text },
-      { name: "date", type: FieldType.date },
-      { name: "carrier", type: FieldType.text }
+      { name: "number", type: FieldType.enum.text },
+      { name: "date", type: FieldType.enum.date },
+      { name: "carrier", type: FieldType.enum.text }
     ],
     id: "t-3",
     last_used_at: "2026-11-09T09:00:00Z",

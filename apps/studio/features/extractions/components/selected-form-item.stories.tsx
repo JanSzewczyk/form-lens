@@ -1,12 +1,15 @@
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
-import { fieldSpecBuilder, templateResponseBuilder } from "~/features/templates/utils/template.builder";
 
 import { SelectedFormItem } from "./selected-form-item";
 
 const meta = preview.meta({
   args: {
-    template: templateResponseBuilder.one({ overrides: { fields: fieldSpecBuilder.many(8), name: "VAT invoice" } })
+    template: getTemplateResponseMock({
+      fields: Array.from({ length: 8 }, () => getFieldSpecMock()),
+      name: "VAT invoice"
+    })
   },
   component: SelectedFormItem,
   title: "Features/Extractions/Selected Form Item"

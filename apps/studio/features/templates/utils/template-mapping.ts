@@ -1,4 +1,6 @@
-import type { FieldSpec, TemplateCreate, TemplateResponse } from "@form-lens/api-client";
+import type { FieldSpec } from "@form-lens/api-client/schemas/field-spec";
+import type { TemplateCreate } from "@form-lens/api-client/schemas/template-create";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 
 import {
   parseAllowedValues,

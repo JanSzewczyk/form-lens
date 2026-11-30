@@ -1,9 +1,9 @@
-import type { TemplateResponse } from "@form-lens/api-client";
+import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test as it } from "vitest";
 
 import { type TemplatesResult, TemplatesStatus } from "~/features/templates/types/templates-result";
-import { fieldSpecBuilder, templateResponseBuilder } from "~/features/templates/utils/template.builder";
 
 import { TemplateList } from "./template-list";
 
@@ -49,7 +49,7 @@ describe("TemplateList", () => {
   });
 
   it("lists a card per template with the count and a New form tile (AC6)", () => {
-    const templates = templateResponseBuilder.many(3, { overrides: { description: "A form." } });
+    const templates = Array.from({ length: 3 }, () => getTemplateResponseMock({ description: "A form." }));
 
     const html = render(ok(templates, 3));
 
@@ -62,7 +62,14 @@ describe("TemplateList", () => {
   });
 
   it("counts a single form in the singular", () => {
-    expect(render(ok(templateResponseBuilder.many(1), 1))).toContain("1 form<");
+    expect(
+      render(
+        ok(
+          Array.from({ length: 1 }, () => getTemplateResponseMock()),
+          1
+        )
+      )
+    ).toContain("1 form<");
   });
 
   it("sends a page past the end back to the first page, keeping the search", () => {
@@ -77,7 +84,14 @@ describe("TemplateList", () => {
   });
 
   it("shows a pager with a link to the next page and the search kept (AC9)", () => {
-    const html = render(ok(templateResponseBuilder.many(12), 30), "inv", 1);
+    const html = render(
+      ok(
+        Array.from({ length: 12 }, () => getTemplateResponseMock()),
+        30
+      ),
+      "inv",
+      1
+    );
 
     expect(html).toContain("Page 1 of 3");
     expect(html).toContain('href="/forms?q=inv&amp;page=2"');
@@ -85,22 +99,46 @@ describe("TemplateList", () => {
   });
 
   it("links the middle page to the previous page, which for page 2 is the bare list, and to the next", () => {
-    const html = render(ok(templateResponseBuilder.many(12), 36), "", 2);
+    const html = render(
+      ok(
+        Array.from({ length: 12 }, () => getTemplateResponseMock()),
+        36
+      ),
+      "",
+      2
+    );
 
     expect(linkWithRel(html, "prev")).toContain('href="/forms"');
     expect(linkWithRel(html, "next")).toContain('href="/forms?page=3"');
   });
 
   it("shows no pager on the last page's next link and none when everything fits one page", () => {
-    expect(render(ok(templateResponseBuilder.many(12), 12))).not.toContain('aria-label="Pages"');
-    expect(render(ok(templateResponseBuilder.many(2), 14), "", 2)).not.toContain('rel="next"');
+    expect(
+      render(
+        ok(
+          Array.from({ length: 12 }, () => getTemplateResponseMock()),
+          12
+        )
+      )
+    ).not.toContain('aria-label="Pages"');
+    expect(
+      render(
+        ok(
+          Array.from({ length: 2 }, () => getTemplateResponseMock()),
+          14
+        ),
+        "",
+        2
+      )
+    ).not.toContain('rel="next"');
   });
 });
 
 describe("TemplateCard last-used date", () => {
   function card(lastUsedAt: string | null, fieldCount = 1) {
-    const template = templateResponseBuilder.one({
-      overrides: { fields: fieldSpecBuilder.many(fieldCount), last_used_at: lastUsedAt }
+    const template = getTemplateResponseMock({
+      fields: Array.from({ length: fieldCount }, () => getFieldSpecMock()),
+      last_used_at: lastUsedAt
     });
     return render(ok([template], 1));
   }

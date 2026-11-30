@@ -1,5 +1,5 @@
+import { getCreateTemplateResponseMock, getReplaceTemplateResponseMock } from "@form-lens/api-client/mocks/templates";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
-
 import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
 import { log, resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, server } from "~/tests/unit/msw/server";
@@ -65,7 +65,7 @@ beforeEach(() => {
 
 describe("createTemplate", () => {
   it("stores the template, revalidates the list, leaves the toast and redirects to /forms (AC12)", async () => {
-    const received = apiAnswers("post", LIST, 201, {});
+    const received = apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(createTemplate(form.one())).rejects.toThrow("NEXT_REDIRECT:/forms");
 
@@ -84,7 +84,7 @@ describe("createTemplate", () => {
 
   it("gives the API request a timeout", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
-    apiAnswers("post", LIST, 201, {});
+    apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(createTemplate(form.one())).rejects.toThrow("NEXT_REDIRECT");
 
@@ -159,7 +159,7 @@ describe("createTemplate", () => {
 
 describe("updateTemplate", () => {
   it("replaces the template, leaves the toast and redirects to /forms (AC18)", async () => {
-    const received = apiAnswers("put", ITEM(TEMPLATE_ID), 200, {});
+    const received = apiAnswers("put", ITEM(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
 
     await expect(updateTemplate(TEMPLATE_ID, form.one())).rejects.toThrow("NEXT_REDIRECT:/forms");
 
@@ -307,7 +307,7 @@ describe("answers of the API that are not a field problem", () => {
   it("reports a timeout as unavailable and logs the raw error", async () => {
     const timeout = new DOMException("The operation timed out.", "TimeoutError");
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(timeout));
-    apiAnswers("put", ITEM(TEMPLATE_ID), 200, {});
+    apiAnswers("put", ITEM(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
 
     const result = await updateTemplate(TEMPLATE_ID, form.one());
 
@@ -366,7 +366,7 @@ describe("the server checks the input again, whatever the form did (AC13, AC14, 
   });
 
   it("sends the name without the spaces around it, the same value the schema accepted", async () => {
-    const received = apiAnswers("post", LIST, 201, {});
+    const received = apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(createTemplate(form.one({ overrides: { name: "  Invoice  " } }))).rejects.toThrow("NEXT_REDIRECT");
 
@@ -374,7 +374,7 @@ describe("the server checks the input again, whatever the form did (AC13, AC14, 
   });
 
   it("sends a choice field's values one per entry, trimmed, and nothing for min, max or pattern", async () => {
-    const received = apiAnswers("post", LIST, 201, {});
+    const received = apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(
       createTemplate(

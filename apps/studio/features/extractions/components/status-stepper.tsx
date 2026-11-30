@@ -1,3 +1,4 @@
+import type { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import {
   Stepper,
   StepperIndicator,
@@ -6,12 +7,10 @@ import {
   StepperTitle,
   StepperTrigger
 } from "@szum-tech/design-system";
-
-import type { ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
 import { getStatusSummary, StatusStepState } from "~/features/extractions/utils/status-steps";
 
 type StatusStepperProps = {
-  status: ExtractionViewStatus;
+  status: ExtractionStatus;
 };
 
 /** Where the extraction is: Uploaded → Waiting in queue → Reading document → Done, Failed or Cancelled. */

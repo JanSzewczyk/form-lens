@@ -33,7 +33,7 @@ function toText(value: unknown): string {
  * did not have are left out.
  */
 export function getResultRows({ fields, missing_required, result }: ResultSource): Array<ResultRow> {
-  const missing = new Set(missing_required ?? []);
+  const missing = new Set(missing_required);
 
   return fields.map((field) => {
     const value = result?.[field.name];

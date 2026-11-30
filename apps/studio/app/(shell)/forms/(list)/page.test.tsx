@@ -1,7 +1,8 @@
+import { getListTemplatesMockHandler, getListTemplatesResponseMock } from "@form-lens/api-client/mocks/templates";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, http, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
@@ -29,9 +30,9 @@ describe("FormsPage search params", () => {
     resetLog();
     apiQueries.length = 0;
     server.use(
-      http.get(apiUrl("/v1/templates"), ({ request }) => {
+      getListTemplatesMockHandler(({ request }) => {
         apiQueries.push(new URL(request.url).searchParams);
-        return HttpResponse.json({ items: [], limit: 12, offset: 0, total: 0 });
+        return getListTemplatesResponseMock({ items: [], limit: 12, offset: 0, total: 0 });
       })
     );
   });

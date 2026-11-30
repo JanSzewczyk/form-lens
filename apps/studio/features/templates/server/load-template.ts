@@ -1,10 +1,11 @@
 import "server-only";
 
-import { FieldType, type TemplateResponse } from "@form-lens/api-client";
+import { ApiResponseValidationError } from "@form-lens/api-client";
+import { getTemplate } from "@form-lens/api-client/client/templates";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import * as React from "react";
 import { z } from "zod";
 
-import { getTemplate } from "~/lib/formlens-api";
 import { createLogger } from "~/lib/logger";
 
 const log = createLogger({ module: "templates-load-template" });
@@ -24,34 +25,10 @@ export function isTemplateId(id: string): boolean {
   return templateIdSchema.safeParse(id).success;
 }
 
-/** The template as the API documents it; the annotation fails the type-check when the two drift apart. */
-const templateResponseSchema: z.ZodType<TemplateResponse> = z.object({
-  created_at: z.string(),
-  description: z.string(),
-  fields: z.array(
-    z.object({
-      allowed_values: z.array(z.string()).nullish(),
-      description: z.string().optional(),
-      maximum: z.number().nullish(),
-      minimum: z.number().nullish(),
-      name: z.string(),
-      pattern: z.string().nullish(),
-      required: z.boolean().optional(),
-      type: z.enum(FieldType)
-    })
-  ),
-  id: z.string(),
-  json_schema: z.record(z.string(), z.unknown()),
-  last_used_at: z.string().nullable(),
-  name: z.string(),
-  updated_at: z.string(),
-  version: z.number().int()
-});
-
 /**
  * One template. A missing template is a result, and so is an id that cannot be a template id (never sent; the API would
- * answer 422), since both mean "there is no such form". A down API, or an answer of another shape, is a result too,
- * never a throw.
+ * answer 422), since both mean "there is no such form". A down API, or an answer of another shape (the client checks
+ * the body against the API contract), is a result too, never a throw.
  */
 export const loadTemplate = React.cache(async function loadTemplate(id: string): Promise<TemplateResult> {
   if (!isTemplateId(id)) {
@@ -61,12 +38,7 @@ export const loadTemplate = React.cache(async function loadTemplate(id: string):
     const response = await getTemplate(id, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
 
     if (response.status === 200) {
-      const parsed = templateResponseSchema.safeParse(response.data);
-      if (parsed.success) {
-        return { status: "found", template: parsed.data };
-      }
-      log.withMetadata({ templateId: id }).warn("Template answer has an unexpected shape");
-      return { reason: "The FormLens API answered with an unexpected template.", status: "unavailable" };
+      return { status: "found", template: response.data };
     }
     /** The documented statuses are 404 and 422, but a proxy or a crash can answer anything; read it as a plain answer. */
     const answer: { data: unknown; status: number } = response;
@@ -77,6 +49,10 @@ export const loadTemplate = React.cache(async function loadTemplate(id: string):
     log.withMetadata({ problem: answer.data, statusCode: answer.status }).warn("Template request refused");
     return { reason: "The FormLens API refused the request.", status: "unavailable" };
   } catch (error) {
+    if (error instanceof ApiResponseValidationError) {
+      log.withMetadata({ templateId: id }).warn("Template answer has an unexpected shape");
+      return { reason: "The FormLens API answered with an unexpected template.", status: "unavailable" };
+    }
     log.withError(error).warn("Template request failed");
     return { reason: "The FormLens API does not answer.", status: "unavailable" };
   }

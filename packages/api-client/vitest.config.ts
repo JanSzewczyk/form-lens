@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.ts"],
     coverage: {
       // src/generated is made by Orval and checked by generate:check; only the hand-written code is measured.

@@ -1,13 +1,12 @@
-import type { ExtractionResponse } from "@form-lens/api-client";
+import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import type { ExtractionResponse } from "@form-lens/api-client/schemas/extraction-response";
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { describe, expect, test as it } from "vitest";
-
-import { ExtractionViewStatus } from "~/features/extractions/schemas/extraction";
-import { extractionResponseBuilder } from "~/features/extractions/utils/extraction.builder";
 
 import { describeMissingRequired, getResultRows, ResultRowState } from "./result-rows";
 
 function completed(overrides: Partial<ExtractionResponse>) {
-  return extractionResponseBuilder.one({ overrides: { status: ExtractionViewStatus.completed, ...overrides } });
+  return getExtractionResponseMock({ status: ExtractionStatus.enum.completed, ...overrides });
 }
 
 describe("getResultRows", () => {
@@ -90,9 +89,13 @@ describe("getResultRows", () => {
   });
 
   it("gives Not found for every field while there is no result", () => {
-    const extraction = completed({ fields: [{ name: "invoice_number", required: true, type: "text" }], result: null });
+    const extraction = completed({
+      fields: [{ name: "invoice_number", required: true, type: "text" }],
+      missing_required: [],
+      result: null
+    });
 
-    expect(getResultRows({ ...extraction, missing_required: undefined })).toEqual([
+    expect(getResultRows(extraction)).toEqual([
       { name: "invoice_number", state: ResultRowState.notFound, value: null }
     ]);
   });

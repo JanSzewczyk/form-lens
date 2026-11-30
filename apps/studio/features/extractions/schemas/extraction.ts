@@ -1,4 +1,5 @@
-import type { ExtractionStatus as ApiExtractionStatus } from "@form-lens/api-client";
+import { ExtractionResponse } from "@form-lens/api-client/schemas/extraction-response";
+import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { z } from "zod";
 
 export const SubmitFailureKind = {
@@ -26,49 +27,30 @@ export const submitFailureSchema = z.object({
 
 export type SubmitFailure = z.infer<typeof submitFailureSchema>;
 
-/**
- * Where an extraction is in its life, `cancelled` included. A copy of the API's `ExtractionStatus`, because client code
- * may not import the API client; `SameAsApiStatus` below fails the type-check when the two drift apart.
- */
-export const ExtractionViewStatus = {
-  cancelled: "cancelled",
-  completed: "completed",
-  failed: "failed",
-  pending: "pending",
-  running: "running"
-} as const;
-
-export type ExtractionViewStatus = (typeof ExtractionViewStatus)[keyof typeof ExtractionViewStatus];
-
-type SameAsApiStatus<T extends ApiExtractionStatus> = [ApiExtractionStatus] extends [T] ? true : never;
-const STATUSES_MATCH_THE_API: SameAsApiStatus<ExtractionViewStatus> = true;
-void STATUSES_MATCH_THE_API;
-
 /** The statuses after which an extraction never changes again, so the status page stops asking. */
-export const FINAL_STATUSES: ReadonlyArray<ExtractionViewStatus> = [
-  ExtractionViewStatus.completed,
-  ExtractionViewStatus.failed,
-  ExtractionViewStatus.cancelled
+export const FINAL_STATUSES: ReadonlyArray<ExtractionStatus> = [
+  ExtractionStatus.enum.completed,
+  ExtractionStatus.enum.failed,
+  ExtractionStatus.enum.cancelled
 ];
 
 /**
- * What the status page shows of an extraction, served by `GET /api/extractions/[id]`. `fields` is the form as it was
- * at the submit, so a later edit of the form does not change the Results panel.
+ * What the status page shows of an extraction, served by `GET /api/extractions/[id]`: the API's `ExtractionResponse`
+ * without the worker's bookkeeping. `fields` is the form as it was at the submit, so a later edit of the form does not
+ * change the Results panel. The API answer is checked by the client already; the poller checks the Studio route's
+ * answer with this schema in the browser.
  */
-export const extractionViewSchema = z.object({
-  created_at: z.string(),
-  /** Present when the extraction failed; `message` is fixed text from the API and never holds text of the document. */
-  error: z.object({ message: z.string(), reason: z.string() }).nullish(),
-  fields: z.array(z.object({ name: z.string(), required: z.boolean(), type: z.string() })),
-  filename: z.string().nullable(),
-  id: z.string(),
-  /** The required fields the document does not show; empty until the extraction completes. */
-  missing_required: z.array(z.string()).optional(),
-  /** One value per field, `null` where the document shows none; present once the extraction completed. */
-  result: z.record(z.string(), z.unknown()).nullish(),
-  status: z.enum(ExtractionViewStatus),
-  template_id: z.string(),
-  template_name: z.string()
+export const extractionViewSchema = ExtractionResponse.pick({
+  created_at: true,
+  error: true,
+  fields: true,
+  filename: true,
+  id: true,
+  missing_required: true,
+  result: true,
+  status: true,
+  template_id: true,
+  template_name: true
 });
 
 export type ExtractionView = z.infer<typeof extractionViewSchema>;

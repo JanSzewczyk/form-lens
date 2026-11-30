@@ -1,6 +1,6 @@
 import { ExtractionResponse } from "@form-lens/api-client/schemas/extraction-response";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import { z } from "zod";
+import type { z } from "zod";
 
 export const SubmitFailureKind = {
   /** The API's queue is full; the message says when to try again. */
@@ -61,19 +61,7 @@ export const CancelFailureKind = {
 export type CancelFailureKind = (typeof CancelFailureKind)[keyof typeof CancelFailureKind];
 
 /** What `cancelExtraction` returns: the cancelled extraction, or why it was not cancelled. */
-const cancelResultSchema = z.union([
-  z.object({ extraction: extractionViewSchema, success: z.literal(true) }),
-  z.object({
-    error: z.string(),
-    extraction: extractionViewSchema,
-    kind: z.literal(CancelFailureKind.finished),
-    success: z.literal(false)
-  }),
-  z.object({
-    error: z.string(),
-    kind: z.enum([CancelFailureKind.notFound, CancelFailureKind.unavailable]),
-    success: z.literal(false)
-  })
-]);
-
-export type CancelResult = z.infer<typeof cancelResultSchema>;
+export type CancelResult =
+  | { extraction: ExtractionView; success: true }
+  | { error: string; extraction: ExtractionView; kind: typeof CancelFailureKind.finished; success: false }
+  | { error: string; kind: Extract<CancelFailureKind, "not-found" | "unavailable">; success: false };

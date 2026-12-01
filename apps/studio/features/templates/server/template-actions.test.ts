@@ -1,3 +1,4 @@
+import { ApiFailure } from "@form-lens/api-client";
 import { getCreateTemplateResponseMock, getReplaceTemplateResponseMock } from "@form-lens/api-client/mocks/templates";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
@@ -152,7 +153,9 @@ describe("createTemplate", () => {
 
     expect(result.kind).toBe("unavailable");
     expect(result.error).not.toContain("fetch");
-    expect(log.withError).toHaveBeenCalledWith(expect.any(TypeError));
+    expect(log.withError).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: expect.any(TypeError), failure: ApiFailure.NETWORK })
+    );
     expect(next.redirect).not.toHaveBeenCalled();
   });
 });
@@ -313,7 +316,9 @@ describe("answers of the API that are not a field problem", () => {
 
     expect(result.kind).toBe("unavailable");
     expect(result.error).not.toContain("timed out");
-    expect(log.withError).toHaveBeenCalledWith(timeout);
+    expect(log.withError).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: timeout, failure: ApiFailure.TIMEOUT })
+    );
     expect(next.redirect).not.toHaveBeenCalled();
   });
 });

@@ -24,24 +24,18 @@ export type TemplatesQuery = {
 export async function loadTemplates({ search, page }: TemplatesQuery): Promise<TemplatesResult> {
   const trimmedSearch = search.trim();
 
-  try {
-    const response = await listTemplates(
-      { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, search: trimmedSearch === "" ? undefined : trimmedSearch },
-      { cache: "no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }
-    );
-
-    if (response.status === 200) {
-      return {
-        pageSize: PAGE_SIZE,
-        status: TemplatesStatus.ok,
-        templates: response.data.items,
-        total: response.data.total
-      };
-    }
-    log.withMetadata({ problem: response.data, statusCode: response.status }).warn("Templates request refused");
-    return { status: TemplatesStatus.unavailable };
-  } catch (error) {
-    log.withError(error).warn("Templates request failed");
+  const [error, templatePage] = await listTemplates(
+    { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, search: trimmedSearch === "" ? undefined : trimmedSearch },
+    { timeoutMs: REQUEST_TIMEOUT_MS }
+  );
+  if (error) {
+    log.withError(error).withMetadata(error.logContext).warn("Templates request failed");
     return { status: TemplatesStatus.unavailable };
   }
+  return {
+    pageSize: PAGE_SIZE,
+    status: TemplatesStatus.ok,
+    templates: templatePage.items,
+    total: templatePage.total
+  };
 }

@@ -1,11 +1,11 @@
 "use server";
 
+import { type ApiError, ApiFailure, type ApiResult } from "@form-lens/api-client";
 import {
   createTemplate as createTemplateRequest,
   deleteTemplate as deleteTemplateRequest,
   replaceTemplate
 } from "@form-lens/api-client/client/templates";
-import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -18,44 +18,41 @@ import { setToastCookie } from "~/lib/toast/server/toast.cookie";
 
 const log = createLogger({ module: "templates-actions" });
 
-const REQUEST_TIMEOUT_MS = 10_000;
 const FORMS_PATH = "/forms";
 
-type ApiAnswer = { data: unknown; status: number };
-
 /**
- * Runs one API call. `undefined` is success; a failure is already mapped for the user and logged with the raw
- * problem. It never throws, so the `redirect` that follows can stay outside any `try`.
+ * Runs one API call. `undefined` is success; a failure is already mapped for the user and logged. It never throws,
+ * so the `redirect` that follows can stay outside any `try`.
  */
 async function callApi(
   operation: string,
-  successStatus: number,
-  request: (options: RequestInit) => Promise<ApiAnswer>
+  request: Promise<ApiResult<unknown>>
 ): Promise<TemplateActionFailure | undefined> {
-  try {
-    const answer = await request({ cache: "no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-    if (answer.status === successStatus) {
-      return undefined;
-    }
-    log.withMetadata({ operation, problem: answer.data, statusCode: answer.status }).warn("Template request refused");
-    return mapProblem(answer.status, problemOf(answer.data));
-  } catch (error) {
-    log.withError(error).withMetadata({ operation }).error("Template request failed");
-    return mapUnreachable();
+  const [error] = await request;
+  if (!error) {
+    return undefined;
   }
+  return error.failure === ApiFailure.HTTP ? refused(operation, error) : unreachable(operation, error);
+}
+
+function refused(operation: string, error: ApiError): TemplateActionFailure {
+  log.withMetadata({ ...error.logContext, operation }).warn("Template request refused");
+  return mapProblem(error.status ?? 0, error.problem);
+}
+
+function unreachable(operation: string, error: ApiError): TemplateActionFailure {
+  log
+    .withError(error)
+    .withMetadata({ ...error.logContext, operation })
+    .error("Template request failed");
+  return mapUnreachable();
 }
 
 const templateIdSchema = z.uuid();
 
-/** An id that is not a UUID cannot name a template; it never reaches the API, whose path it would otherwise reshape. */
+/** An id that is not a UUID cannot name a template; it never reaches the API. */
 function isTemplateId(templateId: string): boolean {
   return templateIdSchema.safeParse(templateId).success;
-}
-
-/** Error bodies are not checked by the client (only success bodies are), so a refusal is read here. */
-function problemOf(data: unknown) {
-  const parsed = ProblemDetail.safeParse(data);
-  return parsed.success ? parsed.data : undefined;
 }
 
 export async function createTemplate(input: TemplateFormValues): Promise<TemplateActionFailure> {
@@ -64,9 +61,7 @@ export async function createTemplate(input: TemplateFormValues): Promise<Templat
     return mapInvalidInput(parsed.error);
   }
 
-  const failure = await callApi("createTemplate", 201, (options) =>
-    createTemplateRequest(toTemplateBody(parsed.data), options)
-  );
+  const failure = await callApi("createTemplate", createTemplateRequest(toTemplateBody(parsed.data)));
   if (failure) {
     return failure;
   }
@@ -86,9 +81,7 @@ export async function updateTemplate(templateId: string, input: TemplateFormValu
     return mapProblem(404, undefined);
   }
 
-  const failure = await callApi("updateTemplate", 200, (options) =>
-    replaceTemplate(templateId, toTemplateBody(parsed.data), options)
-  );
+  const failure = await callApi("updateTemplate", replaceTemplate(templateId, toTemplateBody(parsed.data)));
   if (failure) {
     return failure;
   }
@@ -103,7 +96,7 @@ export async function deleteTemplate(templateId: string): Promise<TemplateAction
     return mapProblem(404, undefined);
   }
 
-  const failure = await callApi("deleteTemplate", 204, (options) => deleteTemplateRequest(templateId, options));
+  const failure = await callApi("deleteTemplate", deleteTemplateRequest(templateId));
   if (failure) {
     return failure;
   }

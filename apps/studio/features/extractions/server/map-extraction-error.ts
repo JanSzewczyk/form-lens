@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
+import type { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 
 import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/schemas/extraction";
 
@@ -15,20 +15,8 @@ const MESSAGE = {
 /** The statuses with which the API refuses the file itself (empty, too large, unsupported type, unreadable request). */
 const FILE_STATUSES: ReadonlyArray<number> = [400, 413, 415, 422];
 
-const problemSchema = ProblemDetail.pick({ detail: true });
-
 function failure(kind: SubmitFailureKind, error: string): SubmitFailure {
   return { error, kind, success: false };
-}
-
-/** `Retry-After` in whole seconds; 0, the HTTP-date form and anything unreadable give `undefined`. */
-function retryAfterSeconds(headers: Headers): number | undefined {
-  const value = headers.get("retry-after")?.trim() ?? "";
-  if (!/^\d+$/.test(value)) {
-    return undefined;
-  }
-  const seconds = Number.parseInt(value, 10);
-  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined;
 }
 
 /**
@@ -36,17 +24,22 @@ function retryAfterSeconds(headers: Headers): number | undefined {
  * person who sent the file (for example "The file is empty."), so it is shown for a refused file; the raw problem is
  * logged by the caller.
  */
-export function mapExtractionProblem(status: number, data: unknown, headers: Headers): SubmitFailure {
+export function mapExtractionProblem(
+  status: number,
+  problem: ProblemDetail | undefined,
+  retryAfterMs: number | undefined
+): SubmitFailure {
   if (FILE_STATUSES.includes(status)) {
-    const parsed = problemSchema.safeParse(data);
-    const detail = parsed.success ? parsed.data.detail : undefined;
-    return failure(SubmitFailureKind.file, detail || (status === 413 ? MESSAGE.tooLarge : MESSAGE.fileRefused));
+    return failure(
+      SubmitFailureKind.file,
+      problem?.detail || (status === 413 ? MESSAGE.tooLarge : MESSAGE.fileRefused)
+    );
   }
   if (status === 404) {
     return failure(SubmitFailureKind.formGone, MESSAGE.formGone);
   }
   if (status === 503) {
-    const seconds = retryAfterSeconds(headers);
+    const seconds = retryAfterMs === undefined ? undefined : Math.ceil(retryAfterMs / 1000);
     return failure(
       SubmitFailureKind.busy,
       seconds === undefined ? MESSAGE.busy : `FormLens is busy reading other documents. Try again in ${seconds} s.`

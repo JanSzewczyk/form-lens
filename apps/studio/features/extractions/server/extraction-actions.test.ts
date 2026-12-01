@@ -89,13 +89,15 @@ describe("submitExtraction", () => {
     expect((received[0]?.file as File).name).toBe("scan.pdf");
   });
 
-  it("does not redirect when the 202 has no usable Location", async () => {
-    apiAnswers(() => HttpResponse.json(getExtractionResponseMock(), { status: 202 }));
+  it("opens the status page of the extraction the 202 body names, without reading Location", async () => {
+    const extraction = getExtractionResponseMock({ id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" });
+    apiAnswers(() =>
+      HttpResponse.json(extraction, { headers: { Location: `/v1/templates/${TEMPLATE_ID}` }, status: 202 })
+    );
 
-    const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf()));
-
-    expect(result.kind).toBe("unavailable");
-    expect(next.redirect).not.toHaveBeenCalled();
+    await expect(submitExtraction(TEMPLATE_ID, null, formWith(pdf()))).rejects.toThrow(
+      `NEXT_REDIRECT:/jobs/${extraction.id}`
+    );
   });
 
   it("opens the status page when Location is an absolute URL (AC14)", async () => {
@@ -124,20 +126,6 @@ describe("submitExtraction", () => {
     await expect(submitExtraction(TEMPLATE_ID, null, formWith(pdf()))).rejects.toThrow(
       `NEXT_REDIRECT:/jobs/${extraction.id}`
     );
-  });
-
-  it("does not redirect to a Location that names another resource", async () => {
-    apiAnswers(() =>
-      HttpResponse.json(getExtractionResponseMock(), {
-        headers: { Location: `/v1/templates/${TEMPLATE_ID}` },
-        status: 202
-      })
-    );
-
-    const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf()));
-
-    expect(result.kind).toBe("unavailable");
-    expect(next.redirect).not.toHaveBeenCalled();
   });
 
   it("does not pass a 500's internal detail to the user (AC18)", async () => {

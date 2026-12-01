@@ -2,30 +2,39 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
-import { loadTemplate } from "~/features/templates/server/load-template";
-import { deleteTemplate, updateTemplate } from "~/features/templates/server/template-actions";
+import { deleteTemplate } from "~/features/templates/server/actions/delete-template.action";
+import { updateTemplate } from "~/features/templates/server/actions/update-template.action";
+import { getTemplate } from "~/features/templates/server/services/template.service";
 import { toFormValues } from "~/features/templates/utils/template-mapping";
+import { createLogger } from "~/lib/logger";
+
+const log = createLogger({ module: "forms-edit-page" });
 
 /** The template comes from the API at request time; the build must not need the API. */
 export const dynamic = "force-dynamic";
 
+/** The API answers 422 for an id it cannot read: for the user that is no such form either. */
 async function loadData(id: string) {
-  const result = await loadTemplate(id);
+  const [error, template] = await getTemplate(id);
 
-  if (result.status === "not-found") {
+  if (error?.isNotFound || error?.isValidation) {
     notFound();
   }
-  if (result.status === "unavailable") {
-    throw new Error(`Failed to load the form: ${result.reason}`);
+  if (error) {
+    log
+      .withError(error)
+      .withMetadata({ ...error.logContext, templateId: id })
+      .error("Failed to load the form");
+    throw new Error("Failed to load the form", { cause: error });
   }
-  return { template: result.template };
+  return { template };
 }
 
 export async function generateMetadata({ params }: PageProps<"/forms/[id]/edit">): Promise<Metadata> {
   const { id } = await params;
-  const result = await loadTemplate(id);
+  const [, template] = await getTemplate(id);
 
-  return { title: result.status === "found" ? `Edit ${result.template.name}` : "Edit form" };
+  return { title: template ? `Edit ${template.name}` : "Edit form" };
 }
 
 export default async function EditFormPage({ params }: PageProps<"/forms/[id]/edit">) {

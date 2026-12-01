@@ -15,12 +15,8 @@ import {
 import * as React from "react";
 
 import { useExtractionStatus } from "~/features/extractions/hooks/use-extraction-status";
-import {
-  CancelFailureKind,
-  type CancelResult,
-  type ExtractionView,
-  FINAL_STATUSES
-} from "~/features/extractions/schemas/extraction";
+import { type ExtractionView, FINAL_STATUSES } from "~/features/extractions/schemas/extraction";
+import { CancelFailureKind, type CancelResult } from "~/features/extractions/types/extraction-action-result";
 import { getStatusSummary } from "~/features/extractions/utils/status-steps";
 
 import { CancelJobDialog } from "./cancel-job-dialog";

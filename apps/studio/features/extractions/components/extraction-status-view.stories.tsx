@@ -6,7 +6,8 @@ import { delay, HttpResponse, http } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { expect, fn, screen, waitFor } from "storybook/test";
 import preview from "~/.storybook/preview";
-import { CancelFailureKind, type CancelResult, type ExtractionView } from "~/features/extractions/schemas/extraction";
+import type { ExtractionView } from "~/features/extractions/schemas/extraction";
+import { CancelFailureKind, type CancelResult } from "~/features/extractions/types/extraction-action-result";
 
 import { ExtractionStatusView } from "./extraction-status-view";
 

@@ -1,7 +1,7 @@
 import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import { expect, fn } from "storybook/test";
 import preview from "~/.storybook/preview";
-import type { SubmitFailure } from "~/features/extractions/schemas/extraction";
+import type { SubmitFailure } from "~/features/extractions/types/extraction-action-result";
 
 import { UploadStepLayout } from "./upload-step-layout";
 

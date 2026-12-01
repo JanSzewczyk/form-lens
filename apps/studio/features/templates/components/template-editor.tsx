@@ -30,16 +30,16 @@ import { DeleteTemplateDialog } from "~/features/templates/components/delete-tem
 import { FieldRow } from "~/features/templates/components/field-row";
 import { ResponsePreview } from "~/features/templates/components/response-preview";
 import {
-  type TemplateActionFailure,
-  TemplateActionFailureKind
-} from "~/features/templates/schemas/template-action-result";
-import {
   FIELDS_MAX,
   TEMPLATE_DESCRIPTION_MAX,
   TEMPLATE_NAME_MAX,
   type TemplateFormValues,
   templateFormSchema
 } from "~/features/templates/schemas/template-form-schema";
+import {
+  type TemplateActionFailure,
+  TemplateActionFailureKind
+} from "~/features/templates/types/template-action-result";
 import { emptyFieldValues } from "~/features/templates/utils/template-mapping";
 
 type TemplateEditorProps = {

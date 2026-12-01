@@ -11,17 +11,17 @@ import { beforeEach, describe, expect, test as it, vi } from "vitest";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
-vi.mock("~/features/extractions/server/extraction-actions", () => ({ submitExtraction: vi.fn() }));
+vi.mock("~/features/extractions/server/actions/submit-extraction.action", () => ({ submitExtraction: vi.fn() }));
 /** Primed here: importing the env logs that the runtime limit was capped, before any `beforeEach` runs. */
 vi.mock("~/lib/logger", async () => {
   const mockLogger = await import("~/tests/unit/mock-logger");
   mockLogger.resetLog();
   return mockLogger.loggerModule;
 });
-/** The real loader behind a spy, so a test can see that an id was never sent to the API. */
-vi.mock("~/features/templates/server/load-template", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("~/features/templates/server/load-template")>();
-  return { ...actual, loadTemplate: vi.fn(actual.loadTemplate) };
+/** The real client call behind a spy, so a test can see that an id was never sent to the API. */
+vi.mock("@form-lens/api-client/client/templates", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@form-lens/api-client/client/templates")>();
+  return { ...actual, getTemplate: vi.fn(actual.getTemplate) };
 });
 /** The runtime value asks for 50 MB, but the build allowed 25 MB: the page offers 25 MB (AC12). */
 vi.hoisted(() => {
@@ -29,7 +29,7 @@ vi.hoisted(() => {
   vi.stubEnv("FORMLENS_BUILD_MAX_UPLOAD_MB", "25");
 });
 
-import { loadTemplate } from "~/features/templates/server/load-template";
+import { getTemplate as getTemplateRequest } from "@form-lens/api-client/client/templates";
 
 import NewDocumentPage, { metadata } from "./page";
 
@@ -44,7 +44,7 @@ async function renderPage(query: Record<string, string | Array<string>>) {
 
 beforeEach(() => {
   resetLog();
-  vi.mocked(loadTemplate).mockClear();
+  vi.mocked(getTemplateRequest).mockClear();
 });
 
 describe("New document page", () => {
@@ -114,7 +114,7 @@ describe("New document page", () => {
     expect(html).toContain("Form not found");
     expect(html).toMatch(/<a[^>]*href="\/documents\/new"[^>]*>Choose form<\/a>/);
     expect(html).not.toContain("Start analysis");
-    expect(loadTemplate).toHaveBeenCalledWith(TEMPLATE_ID);
+    expect(getTemplateRequest).toHaveBeenCalledWith(TEMPLATE_ID);
   });
 
   it("throws to the error page when the API is down on the Upload step", async () => {
@@ -175,7 +175,7 @@ describe("New document page", () => {
       expect(html).toContain("Form not found");
       expect(html).toMatch(/<a[^>]*href="\/documents\/new"[^>]*>Choose form<\/a>/);
       expect(html).not.toContain("Start analysis");
-      expect(loadTemplate).not.toHaveBeenCalled();
+      expect(getTemplateRequest).not.toHaveBeenCalled();
     }
   );
 
@@ -188,7 +188,7 @@ describe("New document page", () => {
 
     const html = await renderPage({ template: templateId });
 
-    expect(loadTemplate).toHaveBeenCalledWith(templateId);
+    expect(getTemplateRequest).toHaveBeenCalledWith(templateId);
     expect(html).toContain("Start analysis");
     expect(html).not.toContain("Form not found");
   });
@@ -199,7 +199,7 @@ describe("New document page", () => {
 
     const html = await renderPage({ template: `  ${TEMPLATE_ID}\n` });
 
-    expect(loadTemplate).toHaveBeenCalledWith(TEMPLATE_ID);
+    expect(getTemplateRequest).toHaveBeenCalledWith(TEMPLATE_ID);
     expect(html).toContain("Start analysis");
   });
 
@@ -215,7 +215,7 @@ describe("New document page", () => {
 
       const html = await renderPage({ template: templateId });
 
-      expect(loadTemplate).not.toHaveBeenCalled();
+      expect(getTemplateRequest).not.toHaveBeenCalled();
       expect(html).not.toContain("Form not found");
       for (const form of forms) {
         expect(html).toContain(`href="/documents/new?template=${form.id}"`);
@@ -229,8 +229,8 @@ describe("New document page", () => {
 
     const html = await renderPage({ template: [TEMPLATE_ID, "../extractions"] });
 
-    expect(loadTemplate).toHaveBeenCalledTimes(1);
-    expect(loadTemplate).toHaveBeenCalledWith(TEMPLATE_ID);
+    expect(getTemplateRequest).toHaveBeenCalledTimes(1);
+    expect(getTemplateRequest).toHaveBeenCalledWith(TEMPLATE_ID);
     expect(html).toContain("Start analysis");
   });
 
@@ -238,7 +238,7 @@ describe("New document page", () => {
     const html = await renderPage({ template: ["../extractions", TEMPLATE_ID] });
 
     expect(html).toContain("Form not found");
-    expect(loadTemplate).not.toHaveBeenCalled();
+    expect(getTemplateRequest).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -256,7 +256,7 @@ describe("New document page", () => {
     const html = await renderPage({ template: templateId });
 
     expect(html).toContain("Form not found");
-    expect(loadTemplate).not.toHaveBeenCalled();
+    expect(getTemplateRequest).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,6 @@
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 
-import type { SubmitFailure } from "~/features/extractions/schemas/extraction";
+import type { SubmitFailure } from "~/features/extractions/types/extraction-action-result";
 
 import { FieldsToFindCard } from "./fields-to-find-card";
 import { SelectedFormItem } from "./selected-form-item";

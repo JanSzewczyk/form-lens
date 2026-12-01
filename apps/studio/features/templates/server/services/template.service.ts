@@ -1,0 +1,57 @@
+import "server-only";
+
+import { ApiError, ApiErrorCode, ApiFailure, type ApiResult } from "@form-lens/api-client";
+import {
+  getTemplate as getTemplateRequest,
+  listTemplates as listTemplatesRequest
+} from "@form-lens/api-client/client/templates";
+import type { TemplatePage } from "@form-lens/api-client/schemas/template-page";
+import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
+import * as React from "react";
+
+import { isTemplateId } from "~/features/templates/utils/template-id";
+
+/** Forms per page of a template list. */
+export const TEMPLATE_PAGE_SIZE = 12;
+
+/** A stalled API must not leave a list page on its loading skeleton; same limit as the health check. */
+const LIST_TIMEOUT_MS = 3000;
+
+/** The answer for an id that cannot name a template: "not found", without a request. */
+function notATemplateId(): [ApiError, null] {
+  return [
+    new ApiError(ApiErrorCode.NOT_FOUND, "Not a template id; nothing was sent.", false, {
+      failure: ApiFailure.REFUSED
+    }),
+    null
+  ];
+}
+
+/**
+ * One template. An id that is not a UUID is answered as not found without a request. Cached per request, so
+ * `generateMetadata` and the page share one call. The caller decides what a failure means and logs it.
+ */
+export const getTemplate = React.cache(async function getTemplate(id: string): Promise<ApiResult<TemplateResponse>> {
+  if (!isTemplateId(id)) {
+    return notATemplateId();
+  }
+  return getTemplateRequest(id);
+});
+
+/**
+ * One page of templates, optionally filtered by name; a blank search is no search. The caller decides what a failure
+ * means and logs it.
+ */
+export async function listTemplates({
+  page,
+  search
+}: {
+  page: number;
+  search: string;
+}): Promise<ApiResult<TemplatePage>> {
+  const term = search.trim();
+  return listTemplatesRequest(
+    { limit: TEMPLATE_PAGE_SIZE, offset: (page - 1) * TEMPLATE_PAGE_SIZE, search: term === "" ? undefined : term },
+    { timeoutMs: LIST_TIMEOUT_MS }
+  );
+}

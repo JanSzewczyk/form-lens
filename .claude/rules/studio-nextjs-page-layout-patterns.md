@@ -122,13 +122,14 @@ async function loadData(
 - Module-level logger: `const logger = createLogger({ module: "resource-page" })`
 - Always include `userId` and `errorCode` on error logs.
 - Always include `userId` and the loaded resource identifier on success logs.
-- Log only at the layer where the error originates — do not re-log higher up.
+- A function that returns an `[error, data]` tuple (a service) never logs the error; the `loadData` or action that
+  decides what the user sees logs it once.
 
 ---
 
 ## layout.tsx structure
 
-Layouts follow the same standards as pages: `LayoutProps<"...">` type, `loadData` always present, module-level logger, and consistent error handling.
+Layouts follow the same standards as pages: `LayoutProps<"...">` type, `loadData` when the layout reads data, module-level logger, and consistent error handling.
 
 ### 1. `LayoutProps` type
 
@@ -152,9 +153,10 @@ export default async function GroupLayout({
 }
 ```
 
-### 2. `loadData` — always required
+### 2. `loadData` — when the layout reads data
 
-Every layout must have a `loadData` function. It fetches only the data needed for **chrome** (navigation, header badges, sidebar state). Page-specific data always stays in `page.tsx`. Same rules as page `loadData` — auth guard, error handling, logging.
+A layout that reads data has a `loadData` function; a layout that reads none stays synchronous without one (see
+"Choosing a layout strategy"). It fetches only the data needed for **chrome** (navigation, header badges, sidebar state). Page-specific data always stays in `page.tsx`. Same rules as page `loadData` — auth guard, error handling, logging.
 
 ```ts
 const logger = createLogger({ module: "workspace-layout" });

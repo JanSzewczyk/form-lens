@@ -18,7 +18,7 @@ import { UploadIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
-import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/schemas/extraction";
+import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/types/extraction-action-result";
 import { checkFile, formatFileSize } from "~/features/extractions/utils/accepted-file";
 
 type UploadFormProps = {

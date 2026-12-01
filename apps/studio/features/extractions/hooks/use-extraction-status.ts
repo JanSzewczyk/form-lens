@@ -2,7 +2,7 @@ import * as React from "react";
 
 import type { ExtractionView } from "~/features/extractions/schemas/extraction";
 
-import { ExtractionPollUpdateKind, startExtractionPoller } from "./extraction-poller";
+import { ExtractionPollUpdateKind, startExtractionPoller } from "~/features/extractions/utils/extraction-poller";
 
 type ExtractionStatusState = {
   extraction: ExtractionView;

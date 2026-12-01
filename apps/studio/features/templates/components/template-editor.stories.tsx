@@ -1,7 +1,10 @@
 import { expect, fn, screen, waitFor } from "storybook/test";
 import preview from "~/.storybook/preview";
-import type { TemplateActionFailure } from "~/features/templates/schemas/template-action-result";
-import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
+import {
+  fieldValuesBuilder,
+  templateFormValuesBuilder
+} from "~/features/templates/test/builders/template-form-values.builder";
+import type { TemplateActionFailure } from "~/features/templates/types/template-action-result";
 import { emptyTemplateFormValues } from "~/features/templates/utils/template-mapping";
 
 import { TemplateEditor } from "./template-editor";

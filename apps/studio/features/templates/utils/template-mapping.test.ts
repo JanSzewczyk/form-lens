@@ -1,7 +1,10 @@
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { describe, expect, test as it } from "vitest";
 
-import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
+import {
+  fieldValuesBuilder,
+  templateFormValuesBuilder
+} from "~/features/templates/test/builders/template-form-values.builder";
 import { buildResponsePreview, emptyTemplateFormValues, toFormValues, toTemplateBody } from "./template-mapping";
 
 const stored: Pick<TemplateResponse, "description" | "fields" | "name"> = {

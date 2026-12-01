@@ -1,8 +1,9 @@
 import "server-only";
 
+import { type ApiError, ApiFailure } from "@form-lens/api-client";
 import type { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 
-import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/schemas/extraction";
+import { type SubmitFailure, SubmitFailureKind } from "~/features/extractions/types/extraction-action-result";
 
 const MESSAGE = {
   busy: "FormLens is busy reading other documents. Try again in a moment.",
@@ -19,12 +20,24 @@ function failure(kind: SubmitFailureKind, error: string): SubmitFailure {
   return { error, kind, success: false };
 }
 
+/** The user's view of a failed submit. A call that got no HTTP answer means the API is unavailable. */
+export function mapExtractionFailure(error: ApiError): SubmitFailure {
+  if (error.failure !== ApiFailure.HTTP || error.status === undefined) {
+    return failure(SubmitFailureKind.unavailable, MESSAGE.unavailable);
+  }
+  return mapRefusal(error.status, error.problem, error.retryAfterMs);
+}
+
+/** The selected form no longer exists, or its id could not name one. */
+export function mapFormGone(): SubmitFailure {
+  return failure(SubmitFailureKind.formGone, MESSAGE.formGone);
+}
+
 /**
  * The user's view of an answer the API refused when a document was submitted. The API's `detail` is written for the
- * person who sent the file (for example "The file is empty."), so it is shown for a refused file; the raw problem is
- * logged by the caller.
+ * person who sent the file (for example "The file is empty."), so it is shown for a refused file.
  */
-export function mapExtractionProblem(
+function mapRefusal(
   status: number,
   problem: ProblemDetail | undefined,
   retryAfterMs: number | undefined
@@ -36,7 +49,7 @@ export function mapExtractionProblem(
     );
   }
   if (status === 404) {
-    return failure(SubmitFailureKind.formGone, MESSAGE.formGone);
+    return mapFormGone();
   }
   if (status === 503) {
     const seconds = retryAfterMs === undefined ? undefined : Math.ceil(retryAfterMs / 1000);
@@ -45,11 +58,6 @@ export function mapExtractionProblem(
       seconds === undefined ? MESSAGE.busy : `FormLens is busy reading other documents. Try again in ${seconds} s.`
     );
   }
-  return failure(SubmitFailureKind.unavailable, MESSAGE.unavailable);
-}
-
-/** The API did not answer at all (network error or timeout). */
-export function mapExtractionUnreachable(): SubmitFailure {
   return failure(SubmitFailureKind.unavailable, MESSAGE.unavailable);
 }
 

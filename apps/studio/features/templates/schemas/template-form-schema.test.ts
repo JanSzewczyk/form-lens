@@ -1,6 +1,9 @@
 import { describe, expect, test as it } from "vitest";
 
-import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
+import {
+  fieldValuesBuilder,
+  templateFormValuesBuilder
+} from "~/features/templates/test/builders/template-form-values.builder";
 
 import { parseAllowedValues, type TemplateFieldValues, templateFormSchema } from "./template-form-schema";
 

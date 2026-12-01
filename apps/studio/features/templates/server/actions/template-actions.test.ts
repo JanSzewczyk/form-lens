@@ -1,7 +1,10 @@
 import { ApiFailure } from "@form-lens/api-client";
 import { getCreateTemplateResponseMock, getReplaceTemplateResponseMock } from "@form-lens/api-client/mocks/templates";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
-import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
+import {
+  fieldValuesBuilder,
+  templateFormValuesBuilder
+} from "~/features/templates/test/builders/template-form-values.builder";
 import { log, resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, server } from "~/tests/unit/msw/server";
 
@@ -18,7 +21,9 @@ vi.mock("next/cache", () => ({ revalidatePath: next.revalidatePath }));
 vi.mock("~/lib/toast/server/toast.cookie", () => ({ setToastCookie: next.setToastCookie }));
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
-import { createTemplate, deleteTemplate, updateTemplate } from "./template-actions";
+import { createTemplate } from "./create-template.action";
+import { deleteTemplate } from "./delete-template.action";
+import { updateTemplate } from "./update-template.action";
 
 type Method = "delete" | "post" | "put";
 

@@ -4,7 +4,7 @@ import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-statu
 import { FailureReason } from "@form-lens/api-client/schemas/failure-reason";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { CancelFailureKind } from "~/features/extractions/schemas/extraction";
+import { CancelFailureKind } from "~/features/extractions/types/extraction-action-result";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
@@ -30,7 +30,8 @@ vi.hoisted(() => {
   vi.stubEnv("FORMLENS_BUILD_MAX_UPLOAD_MB", "2");
 });
 
-import { cancelExtraction, submitExtraction } from "./extraction-actions";
+import { cancelExtraction } from "./cancel-extraction.action";
+import { submitExtraction } from "./submit-extraction.action";
 
 const TEMPLATE_ID = "6f1c1b5e-0f0e-4b1e-9d36-3f0d8f9c2a10";
 const EXTRACTIONS = "/v1/extractions";

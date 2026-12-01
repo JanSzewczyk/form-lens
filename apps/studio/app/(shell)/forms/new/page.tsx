@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
-import { createTemplate } from "~/features/templates/server/template-actions";
+import { createTemplate } from "~/features/templates/server/actions/create-template.action";
 import { emptyTemplateFormValues } from "~/features/templates/utils/template-mapping";
 
 export const metadata: Metadata = {

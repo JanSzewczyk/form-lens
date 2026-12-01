@@ -3,7 +3,12 @@ import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TemplateList } from "~/features/templates/components/template-list";
-import { loadTemplates } from "~/features/templates/server/load-templates";
+import { listTemplates, TEMPLATE_PAGE_SIZE } from "~/features/templates/server/services/template.service";
+import { type TemplatesResult, TemplatesStatus } from "~/features/templates/types/templates-result";
+import { parseTemplateListParams } from "~/features/templates/utils/template-list-params";
+import { createLogger } from "~/lib/logger";
+
+const log = createLogger({ module: "forms-list-page" });
 
 export const metadata: Metadata = {
   title: "Forms"
@@ -12,32 +17,26 @@ export const metadata: Metadata = {
 /** The list comes from the API at request time; the build must not need the API. */
 export const dynamic = "force-dynamic";
 
-/** The API refuses a longer search with a 422, which the list would report as an unavailable API. */
-const MAX_SEARCH_LENGTH = 100;
-/**
- * The API refuses an offset above 2**31 - 1 with a 422, which the list would report as an unavailable API. With 12 forms
- * per page the last page that keeps `(page - 1) * 12` inside that limit is floor((2**31 - 1) / 12) + 1.
- */
-const MAX_PAGE = 178_956_971;
-
-type SearchParams = PageProps<"/forms">["searchParams"] extends Promise<infer Params> ? Params : never;
-
-function firstValue(value: string | Array<string> | undefined): string {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
-
-function parseSearchParams(params: SearchParams) {
-  const search = firstValue(params.q).trim().slice(0, MAX_SEARCH_LENGTH);
-  const parsedPage = Number.parseInt(firstValue(params.page), 10);
-  const page = Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? Math.min(parsedPage, MAX_PAGE) : 1;
-
-  return { page, search };
-}
-
+/** A down or failing API is a state of the list, not an error page: the page still renders. */
 async function loadData(searchParams: PageProps<"/forms">["searchParams"]) {
-  const { page, search } = parseSearchParams(await searchParams);
-  const result = await loadTemplates({ page, search });
+  const { page, search } = parseTemplateListParams(await searchParams);
+  const [error, templatePage] = await listTemplates({ page, search });
 
+  let result: TemplatesResult;
+  if (error) {
+    log
+      .withError(error)
+      .withMetadata({ ...error.logContext, page })
+      .warn("Failed to load the forms");
+    result = { status: TemplatesStatus.unavailable };
+  } else {
+    result = {
+      pageSize: TEMPLATE_PAGE_SIZE,
+      status: TemplatesStatus.ok,
+      templates: templatePage.items,
+      total: templatePage.total
+    };
+  }
   return { now: new Date(), page, result, search };
 }
 

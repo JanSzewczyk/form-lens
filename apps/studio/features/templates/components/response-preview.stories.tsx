@@ -1,6 +1,6 @@
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
-import { fieldValuesBuilder } from "~/features/templates/utils/template.builder";
+import { fieldValuesBuilder } from "~/features/templates/test/builders/template-form-values.builder";
 
 import { ResponsePreview } from "./response-preview";
 

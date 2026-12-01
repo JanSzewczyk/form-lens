@@ -1,6 +1,6 @@
 import { expect, fn, waitFor } from "storybook/test";
 import preview from "~/.storybook/preview";
-import type { SubmitFailure } from "~/features/extractions/schemas/extraction";
+import type { SubmitFailure } from "~/features/extractions/types/extraction-action-result";
 
 import { UploadForm } from "./upload-form";
 

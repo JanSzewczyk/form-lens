@@ -2,7 +2,10 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, test as it } from "vitest";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
-import { fieldValuesBuilder, templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
+import {
+  fieldValuesBuilder,
+  templateFormValuesBuilder
+} from "~/features/templates/test/builders/template-form-values.builder";
 
 const FAILURE = { error: "", fieldErrors: {}, kind: "validation", success: false } as const;
 

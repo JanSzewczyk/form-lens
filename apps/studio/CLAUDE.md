@@ -119,7 +119,11 @@ features/
 └── example-feature/
     ├── components/    # Feature-specific components
     ├── schemas/       # Zod validation schemas
-    └── server/        # Server-side logic (actions, data fetching)
+    ├── types/         # Shared types and closed sets (as const objects)
+    ├── utils/         # Pure helpers
+    └── server/
+        ├── services/  # <entity>.service.ts: API reads returning [error, data], no logging
+        └── actions/   # <verb>-<entity>.action.ts: one "use server" action per file
 ```
 
 ### Environment Variables

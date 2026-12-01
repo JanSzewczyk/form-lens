@@ -1,12 +1,13 @@
 import "server-only";
 
+import { type ApiError, ApiFailure } from "@form-lens/api-client";
 import type { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import type { ZodError } from "zod";
 
 import {
   type TemplateActionFailure,
   TemplateActionFailureKind
-} from "~/features/templates/schemas/template-action-result";
+} from "~/features/templates/types/template-action-result";
 
 /** The API names a field `name` and `allowed_values`; the form calls them `key` and `allowedValues`. */
 const FORM_PROPERTY_OF_API_PROPERTY: Record<string, string> = {
@@ -56,11 +57,24 @@ function withDetail(message: string, detail: string | null | undefined): string 
   return detail ? `${message}: ${detail}` : message;
 }
 
-/** The user's view of an answer the API refused. The raw problem is logged by the caller. */
-export function mapProblem(status: number, problem: ProblemDetail | undefined): TemplateActionFailure {
-  if (status === 404) {
-    return failure(TemplateActionFailureKind.notFound, MESSAGE.notFound);
+/** The user's view of a failed template request. The caller logs the error. */
+export function mapTemplateFailure(error: ApiError): TemplateActionFailure {
+  if (error.isNotFound) {
+    return mapTemplateNotFound();
   }
+  if (error.failure !== ApiFailure.HTTP || error.status === undefined) {
+    return failure(TemplateActionFailureKind.unavailable, MESSAGE.unavailable);
+  }
+  return mapRefusal(error.status, error.problem);
+}
+
+/** The form no longer exists, or its id could not name one. */
+export function mapTemplateNotFound(): TemplateActionFailure {
+  return failure(TemplateActionFailureKind.notFound, MESSAGE.notFound);
+}
+
+/** An answer the API refused, other than not found. */
+function mapRefusal(status: number, problem: ProblemDetail | undefined): TemplateActionFailure {
   if (status === 413) {
     return failure(TemplateActionFailureKind.validation, MESSAGE.tooLarge);
   }
@@ -91,11 +105,6 @@ export function mapProblem(status: number, problem: ProblemDetail | undefined): 
   if (status === 400) {
     return failure(TemplateActionFailureKind.validation, withDetail(MESSAGE.badRequest, problem?.detail));
   }
-  return failure(TemplateActionFailureKind.unavailable, MESSAGE.unavailable);
-}
-
-/** The API did not answer at all (network error or timeout). */
-export function mapUnreachable(): TemplateActionFailure {
   return failure(TemplateActionFailureKind.unavailable, MESSAGE.unavailable);
 }
 

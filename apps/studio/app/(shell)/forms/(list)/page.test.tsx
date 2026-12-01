@@ -1,8 +1,12 @@
+import { ApiFailure } from "@form-lens/api-client";
+import { getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import { getListTemplatesMockHandler, getListTemplatesResponseMock } from "@form-lens/api-client/mocks/templates";
+import type * as React from "react";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
-import { resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, http, problem, server } from "~/tests/unit/msw/server";
+import { TemplateList } from "~/features/templates/components/template-list";
+import { log, resetLog } from "~/tests/unit/mock-logger";
+import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 
@@ -71,5 +75,51 @@ describe("FormsPage search params", () => {
     server.use(http.get(apiUrl("/v1/templates"), () => problem(500)));
 
     await expect(renderPage({})).resolves.toBeDefined();
+  });
+});
+
+/** The props the page gave the template list. */
+async function listProps(searchParams: SearchParams = {}) {
+  const page = (await renderPage(searchParams)) as React.ReactElement<{ children: Array<React.ReactNode> }>;
+  const list = page.props.children.find(
+    (child): child is React.ReactElement<React.ComponentProps<typeof TemplateList>> =>
+      (child as React.ReactElement)?.type === TemplateList
+  );
+  return list?.props;
+}
+
+describe("FormsPage list state", () => {
+  beforeEach(() => {
+    resetLog();
+  });
+
+  it("gives the list the items, the total and the page size of a 200", async () => {
+    const templates = Array.from({ length: 2 }, () => getTemplateResponseMock());
+    server.use(
+      getListTemplatesMockHandler(getListTemplatesResponseMock({ items: templates, limit: 12, offset: 0, total: 41 }))
+    );
+
+    await expect(listProps()).resolves.toMatchObject({ result: { pageSize: 12, status: "ok", templates, total: 41 } });
+  });
+
+  it("gives the list an unavailable state without the API's own text, and logs it with its status code", async () => {
+    server.use(http.get(apiUrl("/v1/templates"), () => problem(422, { title: "Unprocessable content: secret-table" })));
+
+    const props = await listProps();
+
+    expect(props?.result).toEqual({ status: "unavailable" });
+    expect(log.withMetadata).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 422 }));
+    expect(log.warn).toHaveBeenCalledOnce();
+  });
+
+  it("logs an unreachable API once, with the error", async () => {
+    server.use(http.get(apiUrl("/v1/templates"), () => HttpResponse.error()));
+
+    const props = await listProps();
+
+    expect(props?.result).toEqual({ status: "unavailable" });
+    expect(log.withError).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: expect.any(TypeError), failure: ApiFailure.NETWORK })
+    );
   });
 });

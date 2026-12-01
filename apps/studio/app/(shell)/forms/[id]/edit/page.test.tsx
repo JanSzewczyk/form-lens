@@ -4,7 +4,7 @@ import * as React from "react";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
-import { templateFormValuesBuilder } from "~/features/templates/utils/template.builder";
+import { templateFormValuesBuilder } from "~/features/templates/test/builders/template-form-values.builder";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -19,7 +19,15 @@ const navigation = vi.hoisted(() => ({
   })
 }));
 
-vi.mock("~/features/templates/server/template-actions", () => actions);
+vi.mock("~/features/templates/server/actions/create-template.action", () => ({
+  createTemplate: actions.createTemplate
+}));
+vi.mock("~/features/templates/server/actions/update-template.action", () => ({
+  updateTemplate: actions.updateTemplate
+}));
+vi.mock("~/features/templates/server/actions/delete-template.action", () => ({
+  deleteTemplate: actions.deleteTemplate
+}));
 vi.mock("next/navigation", () => ({ notFound: navigation.notFound }));
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 

@@ -1,3 +1,4 @@
+import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
 import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
 
 const getReadiness = vi.hoisted(() => vi.fn());
@@ -18,7 +19,7 @@ async function loadCheckWithApiUrl(url: string | undefined) {
 describe("checkApiHealth with an unusable API address", () => {
   beforeEach(() => {
     getReadiness.mockReset();
-    getReadiness.mockResolvedValue({ data: { status: "ready" }, status: 200 });
+    getReadiness.mockResolvedValue([null, { status: "ready" }]);
   });
 
   afterEach(() => {
@@ -36,7 +37,10 @@ describe("checkApiHealth with an unusable API address", () => {
   });
 
   it("does not throw when the address is unusable and the API is down", async () => {
-    getReadiness.mockRejectedValue(new TypeError("fetch failed"));
+    getReadiness.mockResolvedValue([
+      new ApiError(ApiErrorCode.UNAVAILABLE, "down", true, { failure: ApiFailure.NETWORK }),
+      null
+    ]);
     const checkApiHealth = await loadCheckWithApiUrl("not a url");
 
     await expect(checkApiHealth()).resolves.toEqual({ host: "unknown", status: "unavailable" });
@@ -58,7 +62,10 @@ describe("checkApiHealth non-200 answers", () => {
   });
 
   it.each([404, 500, 502, 503])("is unavailable when the probe answers %i", async (status) => {
-    getReadiness.mockResolvedValue({ data: {}, status });
+    getReadiness.mockResolvedValue([
+      new ApiError(ApiErrorCode.UNAVAILABLE, "refused", status >= 500, { failure: ApiFailure.HTTP, status }),
+      null
+    ]);
     const checkApiHealth = await loadCheckWithApiUrl("http://api.internal:8000");
 
     await expect(checkApiHealth()).resolves.toEqual({ host: "api.internal:8000", status: "unavailable" });

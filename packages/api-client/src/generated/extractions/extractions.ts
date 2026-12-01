@@ -10,6 +10,14 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import {
+  customFetchFetcher,
+  execute
+} from '../client-config';
+import type {
+  CallOptions
+} from '../client-config';
+
 import type {
   BodyCreateExtraction
 } from '../model/body-create-extraction.zod';
@@ -26,50 +34,16 @@ import type {
   ListExtractionsParams
 } from '../model/list-extractions-params.zod';
 
-import type {
-  ProblemDetail
-} from '../model/problem-detail.zod';
+import {
+  serializeQuery
+} from '../runtime';
 
-import { customFetch } from '../../fetcher';
 
-export type listExtractionsResponse200 = {
-  data: ExtractionPage
-  status: 200
-}
-
-export type listExtractionsResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type listExtractionsResponseSuccess = (listExtractionsResponse200) & {
-  headers: Headers;
-};
-export type listExtractionsResponseError = (listExtractionsResponse422) & {
-  headers: Headers;
-};
-
-export type listExtractionsResponse = (listExtractionsResponseSuccess | listExtractionsResponseError)
 
 export const getListExtractionsUrl = (params?: ListExtractionsParams,) => {
-  const normalizedParams = new URLSearchParams();
 
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["status"];
 
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? 'null' : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
+  const stringifiedParams = serializeQuery(params, { explode: ["status"] });
 
   return stringifiedParams.length > 0 ? `/v1/extractions?${stringifiedParams}` : `/v1/extractions`
 }
@@ -82,62 +56,14 @@ export const getListExtractionsUrl = (params?: ListExtractionsParams,) => {
  * is not listed, as `GET /v1/extractions/{extraction_id}` does not find it.
  * @summary List Extractions
  */
-export const listExtractions = async (params?: ListExtractionsParams, options?: Parameters<typeof customFetch>[1]): Promise<listExtractionsResponse> => {
+export const listExtractions = (params?: ListExtractionsParams, options?: CallOptions) =>
+  execute({
+    url: getListExtractionsUrl(params),
+    method: 'GET',
+    schema: ExtractionPage,
+    options,
+  }, customFetchFetcher<ExtractionPage>);
 
-  return customFetch<listExtractionsResponse>(getListExtractionsUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-    ,
-    schema: ExtractionPage
-  }
-);}
-
-
-export type createExtractionResponse202 = {
-  data: ExtractionResponse
-  status: 202
-}
-
-export type createExtractionResponse400 = {
-  data: ProblemDetail
-  status: 400
-}
-
-export type createExtractionResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
-export type createExtractionResponse413 = {
-  data: ProblemDetail
-  status: 413
-}
-
-export type createExtractionResponse415 = {
-  data: ProblemDetail
-  status: 415
-}
-
-export type createExtractionResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type createExtractionResponse503 = {
-  data: ProblemDetail
-  status: 503
-}
-
-export type createExtractionResponseSuccess = (createExtractionResponse202) & {
-  headers: Headers;
-};
-export type createExtractionResponseError = (createExtractionResponse400 | createExtractionResponse404 | createExtractionResponse413 | createExtractionResponse415 | createExtractionResponse422 | createExtractionResponse503) & {
-  headers: Headers;
-};
-
-export type createExtractionResponse = (createExtractionResponseSuccess | createExtractionResponseError)
 
 export const getCreateExtractionUrl = () => {
 
@@ -146,6 +72,14 @@ export const getCreateExtractionUrl = () => {
 
   return `/v1/extractions`
 }
+
+const createExtractionEncodeBody = (bodyCreateExtraction: BodyCreateExtraction) => {
+  const formData = new FormData();
+formData.append(`file`, bodyCreateExtraction.file);
+formData.append(`template_id`, bodyCreateExtraction.template_id);
+
+  return formData;
+};
 
 /**
  * Queue a document to be read against a template.
@@ -157,52 +91,24 @@ export const getCreateExtractionUrl = () => {
  * to 255 characters.
  * @summary Create Extraction
  */
-export const createExtraction = async (bodyCreateExtraction: BodyCreateExtraction, options?: Parameters<typeof customFetch>[1]): Promise<createExtractionResponse> => {
-    const formData = new FormData();
-formData.append(`file`, bodyCreateExtraction.file);
-formData.append(`template_id`, bodyCreateExtraction.template_id);
+export const createExtraction = (bodyCreateExtraction: BodyCreateExtraction, options?: CallOptions) =>
+  execute({
+    url: getCreateExtractionUrl(),
+    method: 'POST',
+    body: bodyCreateExtraction,
+    contentType: 'multipart/form-data',
+    encodeBody: createExtractionEncodeBody,
+    schema: ExtractionResponse,
+    options,
+  }, customFetchFetcher<ExtractionResponse>);
 
-  return customFetch<createExtractionResponse>(getCreateExtractionUrl(),
-  {
-    ...options,
-    method: 'POST'
-    ,
-    body: formData,
-    schema: ExtractionResponse
-  }
-);}
-
-
-export type getExtractionResponse200 = {
-  data: ExtractionResponse
-  status: 200
-}
-
-export type getExtractionResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
-export type getExtractionResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type getExtractionResponseSuccess = (getExtractionResponse200) & {
-  headers: Headers;
-};
-export type getExtractionResponseError = (getExtractionResponse404 | getExtractionResponse422) & {
-  headers: Headers;
-};
-
-export type getExtractionResponse = (getExtractionResponseSuccess | getExtractionResponseError)
 
 export const getGetExtractionUrl = (extractionId: string,) => {
 
 
 
 
-  return `/v1/extractions/${extractionId}`
+  return `/v1/extractions/${encodeURIComponent(String(extractionId))}`
 }
 
 /**
@@ -214,54 +120,21 @@ export const getGetExtractionUrl = (extractionId: string,) => {
  * result is kept for a limited time after it ends, then the extraction is gone.
  * @summary Get Extraction
  */
-export const getExtraction = async (extractionId: string, options?: Parameters<typeof customFetch>[1]): Promise<getExtractionResponse> => {
+export const getExtraction = (extractionId: string, options?: CallOptions) =>
+  execute({
+    url: getGetExtractionUrl(extractionId),
+    method: 'GET',
+    schema: ExtractionResponse,
+    options,
+  }, customFetchFetcher<ExtractionResponse>);
 
-  return customFetch<getExtractionResponse>(getGetExtractionUrl(extractionId),
-  {
-    ...options,
-    method: 'GET'
-
-    ,
-    schema: ExtractionResponse
-  }
-);}
-
-
-export type cancelExtractionResponse200 = {
-  data: ExtractionResponse
-  status: 200
-}
-
-export type cancelExtractionResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
-export type cancelExtractionResponse409 = {
-  data: ProblemDetail
-  status: 409
-}
-
-export type cancelExtractionResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type cancelExtractionResponseSuccess = (cancelExtractionResponse200) & {
-  headers: Headers;
-};
-export type cancelExtractionResponseError = (cancelExtractionResponse404 | cancelExtractionResponse409 | cancelExtractionResponse422) & {
-  headers: Headers;
-};
-
-export type cancelExtractionResponse = (cancelExtractionResponseSuccess | cancelExtractionResponseError)
 
 export const getCancelExtractionUrl = (extractionId: string,) => {
 
 
 
 
-  return `/v1/extractions/${extractionId}/cancel`
+  return `/v1/extractions/${encodeURIComponent(String(extractionId))}/cancel`
 }
 
 /**
@@ -272,16 +145,11 @@ export const getCancelExtractionUrl = (extractionId: string,) => {
  * dropped. One that already ended is refused with 409 and stays as it was.
  * @summary Cancel Extraction
  */
-export const cancelExtraction = async (extractionId: string, options?: Parameters<typeof customFetch>[1]): Promise<cancelExtractionResponse> => {
-
-  return customFetch<cancelExtractionResponse>(getCancelExtractionUrl(extractionId),
-  {
-    ...options,
-    method: 'POST'
-
-    ,
-    schema: ExtractionResponse
-  }
-);}
-
+export const cancelExtraction = (extractionId: string, options?: CallOptions) =>
+  execute({
+    url: getCancelExtractionUrl(extractionId),
+    method: 'POST',
+    schema: ExtractionResponse,
+    options,
+  }, customFetchFetcher<ExtractionResponse>);
 

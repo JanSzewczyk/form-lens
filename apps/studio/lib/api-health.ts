@@ -23,14 +23,17 @@ export async function checkApiHealth(): Promise<ApiHealth> {
   const host = readApiHost();
 
   try {
-    const response = await getReadiness({ cache: "no-store", signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
-
-    if (response.status === 200) {
+    const [error] = await getReadiness({ timeoutMs: HEALTH_TIMEOUT_MS });
+    if (!error) {
       return { host, status: ApiHealthStatus.connected };
     }
-    log.withMetadata({ host, statusCode: response.status }).warn("API readiness probe answered not ready");
+    log
+      .withError(error)
+      .withMetadata({ ...error.logContext, host })
+      .warn("API readiness probe failed");
   } catch (error) {
-    log.withError(error).withMetadata({ host }).warn("API readiness probe failed");
+    // The layout renders this check on every page: even a bug in the client must not take the page down.
+    log.withError(error).withMetadata({ host }).error("API readiness probe threw");
   }
   return { host, status: ApiHealthStatus.unavailable };
 }

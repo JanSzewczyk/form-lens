@@ -1,3 +1,4 @@
+import { ApiFailure } from "@form-lens/api-client";
 import { getGetReadinessMockHandler } from "@form-lens/api-client/mocks/health";
 import { beforeEach, describe, expect, test as it, vi } from "vitest";
 import { ApiHealthStatus } from "~/lib/api-health-types";
@@ -46,7 +47,9 @@ describe("checkApiHealth", () => {
     server.use(http.get(apiUrl(READY), () => HttpResponse.error()));
 
     await expect(checkApiHealth()).resolves.toEqual({ host: "api.internal:8000", status: ApiHealthStatus.unavailable });
-    expect(log.withError).toHaveBeenCalledWith(expect.any(TypeError));
+    expect(log.withError).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: expect.any(TypeError), failure: ApiFailure.NETWORK })
+    );
   });
 
   it("is unavailable, without throwing, when the request times out", async () => {

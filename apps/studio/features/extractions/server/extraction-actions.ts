@@ -1,11 +1,10 @@
 "use server";
 
-import { ApiResponseValidationError } from "@form-lens/api-client";
+import { ApiFailure } from "@form-lens/api-client";
 import {
   cancelExtraction as cancelExtractionRequest,
   createExtraction
 } from "@form-lens/api-client/client/extractions";
-import { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { maxUploadMb } from "~/data/env/server";
@@ -29,60 +28,28 @@ const submitInputSchema = z.object({
   templateId: z.uuid()
 });
 
-/** Only resolves a relative `Location`; the host is never used. */
-const LOCATION_BASE = "http://location.invalid";
-
-/** The problem fields safe to log: the whole body may repeat what the user sent, such as the file name. */
-const loggedProblemSchema = ProblemDetail.pick({ title: true, type: true }).partial();
-
-/**
- * The extraction id from a `Location` such as `/v1/extractions/<id>` (relative or absolute, with or without a query), or
- * `undefined` when it holds none.
- */
-function extractionIdOf(location: string | null): string | undefined {
-  if (location === null || !URL.canParse(location, LOCATION_BASE)) {
-    return undefined;
-  }
-  const id = new URL(location, LOCATION_BASE).pathname.match(/\/extractions\/([^/]+)\/?$/)?.[1];
-  return z.uuid().safeParse(id).success ? id : undefined;
-}
-
 type Submitted = { extractionId: string } | { failure: SubmitFailure };
 
 /** Sends the document to the API. It never throws, so the `redirect` that follows stays outside any `try`. */
 async function sendDocument(templateId: string, file: File): Promise<Submitted> {
-  try {
-    const answer = await createExtraction(
-      { file, template_id: templateId },
-      { cache: "no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }
-    );
-    if (answer.status === 202) {
-      const extractionId = extractionIdOf(answer.headers.get("location"));
-      if (extractionId !== undefined) {
-        return { extractionId };
-      }
-      log
-        .withMetadata({ operation: "submitExtraction", statusCode: answer.status })
-        .error("Extraction has no Location");
-      return { failure: mapExtractionUnreachable() };
-    }
-    /** The documented statuses are listed in the client, but a proxy or a crash can answer anything. */
-    const refused: { data: unknown; headers: Headers; status: number } = answer;
-    const problem = loggedProblemSchema.safeParse(refused.data);
-    log
-      .withMetadata({
-        operation: "submitExtraction",
-        problemTitle: problem.success ? problem.data.title : undefined,
-        problemType: problem.success ? problem.data.type : undefined,
-        statusCode: refused.status,
-        templateId
-      })
-      .warn("Extraction request refused");
-    return { failure: mapExtractionProblem(refused.status, refused.data, refused.headers) };
-  } catch (error) {
-    log.withError(error).withMetadata({ operation: "submitExtraction", templateId }).error("Extraction request failed");
-    return { failure: mapExtractionUnreachable() };
+  const [error, extraction] = await createExtraction(
+    { file, template_id: templateId },
+    { timeoutMs: REQUEST_TIMEOUT_MS }
+  );
+  if (!error) {
+    return { extractionId: extraction.id };
   }
+  if (error.failure === ApiFailure.HTTP) {
+    log
+      .withMetadata({ ...error.logContext, operation: "submitExtraction", templateId })
+      .warn("Extraction request refused");
+    return { failure: mapExtractionProblem(error.status ?? 0, error.problem, error.retryAfterMs) };
+  }
+  log
+    .withError(error)
+    .withMetadata({ ...error.logContext, operation: "submitExtraction", templateId })
+    .error("Extraction request failed");
+  return { failure: mapExtractionUnreachable() };
 }
 
 /**
@@ -98,7 +65,7 @@ export async function submitExtraction(
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return issue?.path[0] === "templateId"
-      ? mapExtractionProblem(404, undefined, new Headers())
+      ? mapExtractionProblem(404, undefined, undefined)
       : mapInvalidFile(issue?.message ?? "Choose a file to analyse.");
   }
 
@@ -117,8 +84,6 @@ export async function submitExtraction(
     .info("Extraction created");
   redirect(`/jobs/${submitted.extractionId}`);
 }
-
-const CANCEL_TIMEOUT_MS = 10_000;
 
 const CANCEL_MESSAGE = {
   finished: "The extraction ended before it could be cancelled.",
@@ -161,41 +126,20 @@ export async function cancelExtraction(extractionId: string): Promise<CancelResu
     return cancelNotFound;
   }
 
-  try {
-    const answer = await cancelExtractionRequest(extractionId, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(CANCEL_TIMEOUT_MS)
-    });
-    if (answer.status === 200) {
-      log.withMetadata({ extractionId, operation: "cancelExtraction" }).info("Extraction cancelled");
-      return { extraction: answer.data, success: true };
-    }
-    /** The documented statuses are 404, 409 and 422, but a proxy or a crash can answer anything. */
-    const refused: { data: unknown; status: number } = answer;
-    const problem = loggedProblemSchema.safeParse(refused.data);
-    log
-      .withMetadata({
-        extractionId,
-        operation: "cancelExtraction",
-        problemType: problem.success ? problem.data.type : undefined,
-        statusCode: refused.status
-      })
-      .warn("Extraction cancel refused");
-    if (refused.status === 409) {
-      return await finishedBeforeCancel(extractionId);
-    }
-    return refused.status === 404 || refused.status === 422 ? cancelNotFound : cancelUnavailable;
-  } catch (error) {
-    if (error instanceof ApiResponseValidationError) {
-      log
-        .withMetadata({ extractionId, operation: "cancelExtraction" })
-        .error("Cancelled extraction has an unexpected shape");
-      return cancelUnavailable;
-    }
-    log
-      .withError(error)
-      .withMetadata({ extractionId, operation: "cancelExtraction" })
-      .error("Extraction cancel failed");
+  const [error, extraction] = await cancelExtractionRequest(extractionId);
+  if (!error) {
+    log.withMetadata({ extractionId, operation: "cancelExtraction" }).info("Extraction cancelled");
+    return { extraction, success: true };
+  }
+  const metadata = { ...error.logContext, extractionId, operation: "cancelExtraction" };
+  if (error.failure !== ApiFailure.HTTP) {
+    log.withError(error).withMetadata(metadata).error("Extraction cancel failed");
     return cancelUnavailable;
   }
+  log.withMetadata(metadata).warn("Extraction cancel refused");
+  /** 409: the extraction ended before the cancel arrived; the page shows its final state instead. */
+  if (error.isConflict) {
+    return await finishedBeforeCancel(extractionId);
+  }
+  return error.isNotFound || error.status === 422 ? cancelNotFound : cancelUnavailable;
 }

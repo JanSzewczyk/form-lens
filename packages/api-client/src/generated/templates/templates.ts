@@ -10,13 +10,17 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import {
+  customFetchFetcher,
+  execute
+} from '../client-config';
+import type {
+  CallOptions
+} from '../client-config';
+
 import type {
   ListTemplatesParams
 } from '../model/list-templates-params.zod';
-
-import type {
-  ProblemDetail
-} from '../model/problem-detail.zod';
 
 import type {
   TemplateCreate
@@ -34,38 +38,16 @@ import {
   TemplateResponse
 } from '../model/template-response.zod';
 
-import { customFetch } from '../../fetcher';
+import {
+  serializeQuery
+} from '../runtime';
 
-export type listTemplatesResponse200 = {
-  data: TemplatePage
-  status: 200
-}
 
-export type listTemplatesResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type listTemplatesResponseSuccess = (listTemplatesResponse200) & {
-  headers: Headers;
-};
-export type listTemplatesResponseError = (listTemplatesResponse422) & {
-  headers: Headers;
-};
-
-export type listTemplatesResponse = (listTemplatesResponseSuccess | listTemplatesResponseError)
 
 export const getListTemplatesUrl = (params?: ListTemplatesParams,) => {
-  const normalizedParams = new URLSearchParams();
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
+  const stringifiedParams = serializeQuery(params);
 
   return stringifiedParams.length > 0 ? `/v1/templates?${stringifiedParams}` : `/v1/templates`
 }
@@ -76,47 +58,14 @@ export const getListTemplatesUrl = (params?: ListTemplatesParams,) => {
  * `search` narrows the list to the templates whose name contains it; `total` counts only those.
  * @summary List Templates
  */
-export const listTemplates = async (params?: ListTemplatesParams, options?: Parameters<typeof customFetch>[1]): Promise<listTemplatesResponse> => {
+export const listTemplates = (params?: ListTemplatesParams, options?: CallOptions) =>
+  execute({
+    url: getListTemplatesUrl(params),
+    method: 'GET',
+    schema: TemplatePage,
+    options,
+  }, customFetchFetcher<TemplatePage>);
 
-  return customFetch<listTemplatesResponse>(getListTemplatesUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-    ,
-    schema: TemplatePage
-  }
-);}
-
-
-export type createTemplateResponse201 = {
-  data: TemplateResponse
-  status: 201
-}
-
-export type createTemplateResponse400 = {
-  data: ProblemDetail
-  status: 400
-}
-
-export type createTemplateResponse413 = {
-  data: ProblemDetail
-  status: 413
-}
-
-export type createTemplateResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type createTemplateResponseSuccess = (createTemplateResponse201) & {
-  headers: Headers;
-};
-export type createTemplateResponseError = (createTemplateResponse400 | createTemplateResponse413 | createTemplateResponse422) & {
-  headers: Headers;
-};
-
-export type createTemplateResponse = (createTemplateResponseSuccess | createTemplateResponseError)
 
 export const getCreateTemplateUrl = () => {
 
@@ -133,170 +82,65 @@ export const getCreateTemplateUrl = () => {
  * result that may be `null`; the schema does not depend on which fields are `required` on the form.
  * @summary Create Template
  */
-export const createTemplate = async (templateCreate: TemplateCreate, options?: Parameters<typeof customFetch>[1]): Promise<createTemplateResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<createTemplateResponse>(getCreateTemplateUrl(),
-  {
-    ...options,
+export const createTemplate = (templateCreate: TemplateCreate, options?: CallOptions) =>
+  execute({
+    url: getCreateTemplateUrl(),
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(templateCreate),
-    schema: TemplateResponse
-  }
-);}
+    body: templateCreate,
+    contentType: 'application/json',
+    schema: TemplateResponse,
+    options,
+  }, customFetchFetcher<TemplateResponse>);
 
-
-export type deleteTemplateResponse204 = {
-  data: void
-  status: 204
-}
-
-export type deleteTemplateResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
-export type deleteTemplateResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type deleteTemplateResponseSuccess = (deleteTemplateResponse204) & {
-  headers: Headers;
-};
-export type deleteTemplateResponseError = (deleteTemplateResponse404 | deleteTemplateResponse422) & {
-  headers: Headers;
-};
-
-export type deleteTemplateResponse = (deleteTemplateResponseSuccess | deleteTemplateResponseError)
 
 export const getDeleteTemplateUrl = (templateId: string,) => {
 
 
 
 
-  return `/v1/templates/${templateId}`
+  return `/v1/templates/${encodeURIComponent(String(templateId))}`
 }
 
 /**
  * Delete a template.
  * @summary Delete Template
  */
-export const deleteTemplate = async (templateId: string, options?: Parameters<typeof customFetch>[1]): Promise<deleteTemplateResponse> => {
+export const deleteTemplate = (templateId: string, options?: CallOptions) =>
+  execute({
+    url: getDeleteTemplateUrl(templateId),
+    method: 'DELETE',
+    responseType: 'void',
+    options,
+  }, customFetchFetcher<void>);
 
-  return customFetch<deleteTemplateResponse>(getDeleteTemplateUrl(templateId),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-export type getTemplateResponse200 = {
-  data: TemplateResponse
-  status: 200
-}
-
-export type getTemplateResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
-export type getTemplateResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type getTemplateResponseSuccess = (getTemplateResponse200) & {
-  headers: Headers;
-};
-export type getTemplateResponseError = (getTemplateResponse404 | getTemplateResponse422) & {
-  headers: Headers;
-};
-
-export type getTemplateResponse = (getTemplateResponseSuccess | getTemplateResponseError)
 
 export const getGetTemplateUrl = (templateId: string,) => {
 
 
 
 
-  return `/v1/templates/${templateId}`
+  return `/v1/templates/${encodeURIComponent(String(templateId))}`
 }
 
 /**
  * Return one template.
  * @summary Get Template
  */
-export const getTemplate = async (templateId: string, options?: Parameters<typeof customFetch>[1]): Promise<getTemplateResponse> => {
+export const getTemplate = (templateId: string, options?: CallOptions) =>
+  execute({
+    url: getGetTemplateUrl(templateId),
+    method: 'GET',
+    schema: TemplateResponse,
+    options,
+  }, customFetchFetcher<TemplateResponse>);
 
-  return customFetch<getTemplateResponse>(getGetTemplateUrl(templateId),
-  {
-    ...options,
-    method: 'GET'
-
-    ,
-    schema: TemplateResponse
-  }
-);}
-
-
-export type replaceTemplateResponse200 = {
-  data: TemplateResponse
-  status: 200
-}
-
-export type replaceTemplateResponse400 = {
-  data: ProblemDetail
-  status: 400
-}
-
-export type replaceTemplateResponse404 = {
-  data: ProblemDetail
-  status: 404
-}
-
-export type replaceTemplateResponse413 = {
-  data: ProblemDetail
-  status: 413
-}
-
-export type replaceTemplateResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type replaceTemplateResponseSuccess = (replaceTemplateResponse200) & {
-  headers: Headers;
-};
-export type replaceTemplateResponseError = (replaceTemplateResponse400 | replaceTemplateResponse404 | replaceTemplateResponse413 | replaceTemplateResponse422) & {
-  headers: Headers;
-};
-
-export type replaceTemplateResponse = (replaceTemplateResponseSuccess | replaceTemplateResponseError)
 
 export const getReplaceTemplateUrl = (templateId: string,) => {
 
 
 
 
-  return `/v1/templates/${templateId}`
+  return `/v1/templates/${encodeURIComponent(String(templateId))}`
 }
 
 /**
@@ -305,31 +149,14 @@ export const getReplaceTemplateUrl = (templateId: string,) => {
  * The body is the whole template, not a patch.
  * @summary Replace Template
  */
-export const replaceTemplate = async (templateId: string,
-    templateReplace: TemplateReplace, options?: Parameters<typeof customFetch>[1]): Promise<replaceTemplateResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<replaceTemplateResponse>(getReplaceTemplateUrl(templateId),
-  {
-    ...options,
+export const replaceTemplate = (templateId: string,
+    templateReplace: TemplateReplace, options?: CallOptions) =>
+  execute({
+    url: getReplaceTemplateUrl(templateId),
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(templateReplace),
-    schema: TemplateResponse
-  }
-);}
-
+    body: templateReplace,
+    contentType: 'application/json',
+    schema: TemplateResponse,
+    options,
+  }, customFetchFetcher<TemplateResponse>);
 

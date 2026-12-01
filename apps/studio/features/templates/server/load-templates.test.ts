@@ -1,3 +1,4 @@
+import { ApiFailure } from "@form-lens/api-client";
 import { getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import { getListTemplatesMockHandler, getListTemplatesResponseMock } from "@form-lens/api-client/mocks/templates";
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
@@ -105,7 +106,9 @@ describe("loadTemplates", () => {
     server.use(http.get(apiUrl("/v1/templates"), () => HttpResponse.error()));
 
     await expect(loadTemplates(firstPage)).resolves.toEqual({ status: "unavailable" });
-    expect(log.withError).toHaveBeenCalledWith(expect.any(TypeError));
+    expect(log.withError).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: expect.any(TypeError), failure: ApiFailure.NETWORK })
+    );
   });
 
   it("gives the request a 3 s timeout signal", async () => {

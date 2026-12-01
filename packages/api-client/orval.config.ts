@@ -36,7 +36,10 @@ export default defineConfig({
       mode: "tags-split",
       namingConvention: "kebab-case",
       override: {
-        fetch: { includeHttpResponseReturnType: true, runtimeValidation: true },
+        // `shared` with an `inferred` mutator: each operation returns what `customFetch` returns, the
+        // `[ApiError, null] | [null, data]` tuple. Without the response envelope Orval hands `customFetch` only the type
+        // of the success body (`customFetchFetcher<TemplateResponse>`).
+        fetch: { includeHttpResponseReturnType: false, runtimeImplementationStyle: "shared", runtimeValidation: true },
         includeZodSchemaInArguments: true,
         mock: {
           // Orval passes the anchored `pattern` of a field name to `faker.helpers.fromRegExp`, which writes the
@@ -45,10 +48,12 @@ export default defineConfig({
             FieldSpec: { properties: { name: () => faker.helpers.fromRegExp(/[a-z][a-z0-9_]{2,20}/) } }
           }
         },
-        mutator: { name: "customFetch", path: "./src/fetcher.ts" }
+        mutator: { inferred: true, name: "customFetch", path: "./src/fetcher.ts" }
       },
       schemas: { path: `${out}/model`, type: "zod" },
-      target: out
+      target: out,
+      // A path parameter such as `a?x=1` or `%2e%2e` is sent as one segment instead of reshaping the URL.
+      urlEncodeParameters: true
     }
   }
 });

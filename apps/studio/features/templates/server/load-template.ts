@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ApiResponseValidationError } from "@form-lens/api-client";
+import { ApiFailure } from "@form-lens/api-client";
 import { getTemplate } from "@form-lens/api-client/client/templates";
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import * as React from "react";
@@ -17,10 +17,7 @@ export type TemplateResult =
 
 const templateIdSchema = z.uuid();
 
-/**
- * An id that is not a UUID cannot name a template. It must never reach the API: the generated client puts it into the
- * path as it is, so `../extractions` would call another endpoint.
- */
+/** An id that is not a UUID cannot name a template, so it is answered "not found" without a request. */
 export function isTemplateId(id: string): boolean {
   return templateIdSchema.safeParse(id).success;
 }
@@ -34,26 +31,28 @@ export const loadTemplate = React.cache(async function loadTemplate(id: string):
   if (!isTemplateId(id)) {
     return { status: "not-found" };
   }
-  try {
-    const response = await getTemplate(id, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-
-    if (response.status === 200) {
-      return { status: "found", template: response.data };
-    }
-    /** The documented statuses are 404 and 422, but a proxy or a crash can answer anything; read it as a plain answer. */
-    const answer: { data: unknown; status: number } = response;
-    if (answer.status === 404 || answer.status === 422) {
-      log.withMetadata({ statusCode: answer.status, templateId: id }).warn("Template not found");
-      return { status: "not-found" };
-    }
-    log.withMetadata({ problem: answer.data, statusCode: answer.status }).warn("Template request refused");
-    return { reason: "The FormLens API refused the request.", status: "unavailable" };
-  } catch (error) {
-    if (error instanceof ApiResponseValidationError) {
-      log.withMetadata({ templateId: id }).warn("Template answer has an unexpected shape");
-      return { reason: "The FormLens API answered with an unexpected template.", status: "unavailable" };
-    }
-    log.withError(error).warn("Template request failed");
-    return { reason: "The FormLens API does not answer.", status: "unavailable" };
+  const [error, template] = await getTemplate(id);
+  if (!error) {
+    return { status: "found", template };
   }
+  /** The API answers 422 for an id it cannot read: for the user that is no such form either. */
+  if (error.isNotFound || error.status === 422) {
+    log.withMetadata({ ...error.logContext, templateId: id }).warn("Template not found");
+    return { status: "not-found" };
+  }
+  log
+    .withError(error)
+    .withMetadata({ ...error.logContext, templateId: id })
+    .warn("Template request failed");
+  return { reason: reasonOf(error.failure), status: "unavailable" };
 });
+
+function reasonOf(failure: ApiFailure): string {
+  if (failure === ApiFailure.CONTRACT) {
+    return "The FormLens API answered with an unexpected template.";
+  }
+  if (failure === ApiFailure.HTTP) {
+    return "The FormLens API refused the request.";
+  }
+  return "The FormLens API does not answer.";
+}

@@ -11,30 +11,22 @@
  * OpenAPI spec version: 0.1.0
  */
 import {
+  customFetchFetcher,
+  execute
+} from '../client-config';
+import type {
+  CallOptions
+} from '../client-config';
+
+import {
   HealthResponse
 } from '../model/health-response.zod';
-
-import type {
-  ProblemDetail
-} from '../model/problem-detail.zod';
 
 import {
   ReadinessResponse
 } from '../model/readiness-response.zod';
 
-import { customFetch } from '../../fetcher';
 
-export type getHealthResponse200 = {
-  data: HealthResponse
-  status: 200
-}
-
-export type getHealthResponseSuccess = (getHealthResponse200) & {
-  headers: Headers;
-};
-;
-
-export type getHealthResponse = (getHealthResponseSuccess)
 
 export const getGetHealthUrl = () => {
 
@@ -50,37 +42,14 @@ export const getGetHealthUrl = () => {
  * The probe answers without touching any dependency; use it for liveness.
  * @summary Get Health
  */
-export const getHealth = async ( options?: Parameters<typeof customFetch>[1]): Promise<getHealthResponse> => {
+export const getHealth = ( options?: CallOptions) =>
+  execute({
+    url: getGetHealthUrl(),
+    method: 'GET',
+    schema: HealthResponse,
+    options,
+  }, customFetchFetcher<HealthResponse>);
 
-  return customFetch<getHealthResponse>(getGetHealthUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-    ,
-    schema: HealthResponse
-  }
-);}
-
-
-export type getReadinessResponse200 = {
-  data: ReadinessResponse
-  status: 200
-}
-
-export type getReadinessResponse503 = {
-  data: ProblemDetail
-  status: 503
-}
-
-export type getReadinessResponseSuccess = (getReadinessResponse200) & {
-  headers: Headers;
-};
-export type getReadinessResponseError = (getReadinessResponse503) & {
-  headers: Headers;
-};
-
-export type getReadinessResponse = (getReadinessResponseSuccess | getReadinessResponseError)
 
 export const getGetReadinessUrl = () => {
 
@@ -97,16 +66,11 @@ export const getGetReadinessUrl = () => {
  * the error; the error is in the server log. Use it for readiness, not liveness.
  * @summary Get Readiness
  */
-export const getReadiness = async ( options?: Parameters<typeof customFetch>[1]): Promise<getReadinessResponse> => {
-
-  return customFetch<getReadinessResponse>(getGetReadinessUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-    ,
-    schema: ReadinessResponse
-  }
-);}
-
+export const getReadiness = ( options?: CallOptions) =>
+  execute({
+    url: getGetReadinessUrl(),
+    method: 'GET',
+    schema: ReadinessResponse,
+    options,
+  }, customFetchFetcher<ReadinessResponse>);
 

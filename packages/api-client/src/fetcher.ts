@@ -1,46 +1,67 @@
 /**
- * The mutator Orval wraps around every generated call (see orval.config.ts).
- *
- * It returns `{ data, status, headers }` for every status, including errors: the generated types
- * are a union over the statuses the API documents, so a caller narrows on `status` and an error
- * body is typed as Problem Details instead of being thrown. A success body is checked against the
- * Zod schema Orval passes as `schema`; one that breaks the contract throws `ApiResponseValidationError`.
+ * The mutator Orval wraps around every generated call (see orval.config.ts). With `inferred: true` each operation
+ * returns what this function returns: `[ApiError, null]` or `[null, data]`, where `data` is the body of the documented
+ * 2xx answer, checked against its Zod schema.
  */
 import "server-only";
 
-import type { core, ZodType } from "zod";
+import type { ZodType } from "zod";
+
+import { ApiError, ApiErrorCode, ApiFailure, apiErrorFromResponse, apiErrorFromThrown } from "./api-error";
 
 /** Where the API listens when `FORMLENS_API_URL` is not set; the Studio uses the same default. */
 export const DEFAULT_API_URL = "http://localhost:8000";
 
+/** Longest a call may take unless it sets `timeoutMs`. */
+export const DEFAULT_TIMEOUT_MS = 10_000;
+
 export interface CustomFetchOptions extends RequestInit {
   /** The schema of the documented success body, passed by the generated call. */
   schema?: ZodType;
+  /** The deadline of this call; a caller's `signal` is combined with it, never replaces it. */
+  timeoutMs?: number;
 }
 
-/** A success response whose body does not match the OpenAPI contract. */
-export class ApiResponseValidationError extends Error {
-  readonly issues: core.$ZodIssue[];
-  /** The request path without its query, which may hold user input. */
-  readonly path: string;
-  readonly status: number;
+/** `[error, null]` or `[null, data]`. */
+export type ApiResult<T> = [ApiError, null] | [null, T];
 
-  constructor(path: string, status: number, issues: core.$ZodIssue[]) {
-    super(`The FormLens API answered ${path} (${status}) with a body that does not match its contract.`);
-    this.name = "ApiResponseValidationError";
-    this.issues = issues;
-    this.path = path;
-    this.status = status;
-  }
+function pathWithoutQuery(path: string): string {
+  return path.replace(/[?#].*$/, "");
 }
 
-function resolveUrl(path: string): string {
-  // A path such as `//host` or `https://host` would replace the configured host: never send those.
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
-    throw new Error("Refusing to send a request outside the configured FormLens API origin.");
+/**
+ * `undefined` when `FORMLENS_API_URL` is not a URL, or when the path would leave the configured origin or reach
+ * another endpoint.
+ */
+function resolveUrl(path: string): string | undefined {
+  const base = process.env.FORMLENS_API_URL || DEFAULT_API_URL;
+  // A value such as `api.internal:8000` parses as a URL with the scheme `api.internal:` and the origin "null".
+  const origin = URL.canParse(base) ? new URL(base).origin : "null";
+  if (origin === "null" || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
+    return undefined;
   }
-  const baseUrl = process.env.FORMLENS_API_URL || DEFAULT_API_URL;
-  return `${new URL(baseUrl).origin}${path}`;
+  const url = new URL(path, origin);
+  // A dot segment (`..`, `%2e%2e`) in a path parameter is resolved by URL and would reach another endpoint.
+  return url.pathname === pathWithoutQuery(path) ? url.href : undefined;
+}
+
+/** Next.js ignores both `cache: "no-store"` and `next.revalidate` when a fetch sets them together. */
+function setsCaching(init: RequestInit): boolean {
+  if (init.cache !== undefined) {
+    return true;
+  }
+  const next: unknown = "next" in init ? init.next : undefined;
+  return typeof next === "object" && next !== null && "revalidate" in next;
+}
+
+function withDefaults(init: RequestInit, timeoutMs: number): RequestInit {
+  const deadline = AbortSignal.timeout(timeoutMs);
+  return {
+    redirect: "manual",
+    ...init,
+    ...(setsCaching(init) ? {} : { cache: "no-store" }),
+    signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline
+  };
 }
 
 async function readBody(response: Response): Promise<unknown> {
@@ -51,22 +72,57 @@ async function readBody(response: Response): Promise<unknown> {
   if (!text) {
     return undefined;
   }
-  const contentType = response.headers.get("content-type") ?? "";
-  return contentType.includes("json") ? JSON.parse(text) : text;
+  if (!(response.headers.get("content-type") ?? "").includes("json")) {
+    return text;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    // A proxy page labelled JSON: kept as text, so an error status stays an HTTP error and a 2xx fails the schema.
+    return text;
+  }
 }
 
-export async function customFetch<T>(path: string, options: CustomFetchOptions): Promise<T> {
-  const { schema, ...init } = options;
-  const response = await fetch(resolveUrl(path), init);
-  let data = await readBody(response);
-
-  if (schema && response.ok) {
-    const parsed = schema.safeParse(data);
-    if (!parsed.success) {
-      throw new ApiResponseValidationError(path.replace(/\?.*$/, ""), response.status, parsed.error.issues);
-    }
-    data = parsed.data;
+/** `T` is the type of the documented success body, set by the generated operation. */
+export async function customFetch<T>(path: string, options: CustomFetchOptions): Promise<ApiResult<T>> {
+  const { schema, timeoutMs = DEFAULT_TIMEOUT_MS, ...init } = options;
+  const loggedPath = pathWithoutQuery(path);
+  const url = resolveUrl(path);
+  if (!url) {
+    return [
+      new ApiError(ApiErrorCode.VALIDATION, "Refusing to send a request outside a valid, configured API origin.", false, {
+        failure: ApiFailure.REFUSED
+      }),
+      null
+    ];
   }
 
-  return { data, headers: response.headers, status: response.status } as T;
+  let response: Response;
+  let body: unknown;
+  try {
+    response = await fetch(url, withDefaults(init, timeoutMs));
+    body = await readBody(response);
+  } catch (error) {
+    return [apiErrorFromThrown(loggedPath, error), null];
+  }
+
+  if (!response.ok) {
+    return [apiErrorFromResponse(loggedPath, response.status, response.headers, body), null];
+  }
+  if (!schema) {
+    return [null, body as T];
+  }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return [
+      new ApiError(ApiErrorCode.DATA_CORRUPTION, `The FormLens API answered ${loggedPath} with a body that breaks its contract.`, false, {
+        cause: parsed.error,
+        failure: ApiFailure.CONTRACT,
+        requestId: response.headers.get("x-request-id") ?? undefined,
+        status: response.status
+      }),
+      null
+    ];
+  }
+  return [null, parsed.data as T];
 }

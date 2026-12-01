@@ -16,8 +16,10 @@ Nx monorepo of FormLens: `apps/api` (FastAPI, Python, uv), `apps/studio` (Next.j
   The package has no barrels; import by subpath: operations from `@form-lens/api-client/client/<tag>` (server code
   only: the fetcher imports `server-only` and reads `FORMLENS_API_URL`), Zod schemas and their types from
   `@form-lens/api-client/schemas/<name>` (client code too), Faker factories and MSW handlers from
-  `@form-lens/api-client/mocks/<tag>` and `/mocks/model` (tests and stories only). The client validates every success
-  body against its schema and throws `ApiResponseValidationError` when it breaks the contract.
+  `@form-lens/api-client/mocks/<tag>` and `/mocks/model` (tests and stories only). Every operation returns
+  `[ApiError, null] | [null, data]` and never throws for a failed call (non-2xx, timeout, network, a success body that
+  breaks its schema); `ApiError` comes from `@form-lens/api-client`. The fetcher sets `no-store`, `redirect: "manual"`
+  and a 10 s deadline (`timeoutMs` changes it; a caller's `signal` adds to it).
 - Commit messages follow Conventional Commits (`type(scope): imperative summary`); the scope is `api`, `studio` or
   `api-client` for a change in one app. release-please builds the versions and changelogs from them.
 - Branch protection requires `Check ✅` and `Audit 🔒` by name. Renaming a job leaves pull requests waiting for a

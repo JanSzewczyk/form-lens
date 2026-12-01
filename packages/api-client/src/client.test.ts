@@ -5,7 +5,7 @@ import { listExtractions } from "./generated/extractions/extractions";
 import { getHealth } from "./generated/health/health";
 import { getListTemplatesResponseMock } from "./generated/templates/templates.faker";
 import { getTemplate, listTemplates } from "./generated/templates/templates";
-import { ApiResponseValidationError } from "./index";
+import { ApiError } from "./index";
 
 function stubFetch(body: unknown, status = 200) {
   const mock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -35,8 +35,7 @@ describe("generated client", () => {
     const result = await getHealth();
 
     expect(requestedUrl(mock)).toBe("http://localhost:8000/health");
-    expect(result.status).toBe(200);
-    expect(result.data).toEqual({ status: "ok" });
+    expect(result).toEqual([null, { status: "ok" }]);
   });
 
   it("puts query parameters into the URL", async () => {
@@ -70,19 +69,30 @@ describe("generated client", () => {
     expect(params.get("limit")).toBe("10");
   });
 
-  it("returns a documented error status as data, narrowed by status", async () => {
+  it("encodes a path parameter into one segment", async () => {
+    const mock = stubFetch({ type: "about:blank", title: "Not Found", status: 404 }, 404);
+
+    await getTemplate("a?x=1");
+
+    expect(new URL(requestedUrl(mock)).pathname).toBe("/v1/templates/a%3Fx%3D1");
+  });
+
+  it("returns a documented error status as an ApiError", async () => {
     const problem = { type: "about:blank", title: "Not Found", status: 404 };
     stubFetch(problem, 404);
 
-    const result = await getTemplate("missing");
+    const [error, data] = await getTemplate("missing");
 
-    expect(result.status).toBe(404);
-    expect(result.data).toEqual(problem);
+    expect(data).toBeNull();
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ isNotFound: true, problem, status: 404 });
   });
 
-  it("rejects a success body that does not match the contract", async () => {
+  it("returns a contract error for a success body that does not match the contract", async () => {
     stubFetch({ items: [] });
 
-    await expect(listTemplates()).rejects.toBeInstanceOf(ApiResponseValidationError);
+    const [error] = await getTemplate("t1");
+
+    expect(error).toMatchObject({ failure: "contract" });
   });
 });

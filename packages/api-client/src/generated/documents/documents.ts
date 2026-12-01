@@ -10,6 +10,14 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import {
+  customFetchFetcher,
+  execute
+} from '../client-config';
+import type {
+  CallOptions
+} from '../client-config';
+
 import type {
   BodyParseDocument
 } from '../model/body-parse-document.zod';
@@ -22,70 +30,26 @@ import {
   ParseResponse
 } from '../model/parse-response.zod';
 
-import type {
-  ProblemDetail
-} from '../model/problem-detail.zod';
+import {
+  serializeQuery
+} from '../runtime';
 
-import { customFetch } from '../../fetcher';
 
-export type parseDocumentResponse200 = {
-  data: ParseResponse
-  status: 200
-}
-
-export type parseDocumentResponse400 = {
-  data: ProblemDetail
-  status: 400
-}
-
-export type parseDocumentResponse413 = {
-  data: ProblemDetail
-  status: 413
-}
-
-export type parseDocumentResponse415 = {
-  data: ProblemDetail
-  status: 415
-}
-
-export type parseDocumentResponse422 = {
-  data: ProblemDetail
-  status: 422
-}
-
-export type parseDocumentResponse500 = {
-  data: ProblemDetail
-  status: 500
-}
-
-export type parseDocumentResponse503 = {
-  data: ProblemDetail
-  status: 503
-}
-
-export type parseDocumentResponseSuccess = (parseDocumentResponse200) & {
-  headers: Headers;
-};
-export type parseDocumentResponseError = (parseDocumentResponse400 | parseDocumentResponse413 | parseDocumentResponse415 | parseDocumentResponse422 | parseDocumentResponse500 | parseDocumentResponse503) & {
-  headers: Headers;
-};
-
-export type parseDocumentResponse = (parseDocumentResponseSuccess | parseDocumentResponseError)
 
 export const getParseDocumentUrl = (params?: ParseDocumentParams,) => {
-  const normalizedParams = new URLSearchParams();
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
+  const stringifiedParams = serializeQuery(params);
 
   return stringifiedParams.length > 0 ? `/v1/documents/parse?${stringifiedParams}` : `/v1/documents/parse`
 }
+
+const parseDocumentEncodeBody = (bodyParseDocument: BodyParseDocument) => {
+  const formData = new FormData();
+formData.append(`file`, bodyParseDocument.file);
+
+  return formData;
+};
 
 /**
  * Parse a document and return its text.
@@ -94,19 +58,15 @@ export const getParseDocumentUrl = (params?: ParseDocumentParams,) => {
  * bytes, not from its name or Content-Type. A busy parser answers 503 with a `Retry-After` header.
  * @summary Parse Document
  */
-export const parseDocument = async (bodyParseDocument: BodyParseDocument,
-    params?: ParseDocumentParams, options?: Parameters<typeof customFetch>[1]): Promise<parseDocumentResponse> => {
-    const formData = new FormData();
-formData.append(`file`, bodyParseDocument.file);
-
-  return customFetch<parseDocumentResponse>(getParseDocumentUrl(params),
-  {
-    ...options,
-    method: 'POST'
-    ,
-    body: formData,
-    schema: ParseResponse
-  }
-);}
-
+export const parseDocument = (bodyParseDocument: BodyParseDocument,
+    params?: ParseDocumentParams, options?: CallOptions) =>
+  execute({
+    url: getParseDocumentUrl(params),
+    method: 'POST',
+    body: bodyParseDocument,
+    contentType: 'multipart/form-data',
+    encodeBody: parseDocumentEncodeBody,
+    schema: ParseResponse,
+    options,
+  }, customFetchFetcher<ParseResponse>);
 

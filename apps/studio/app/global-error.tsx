@@ -1,28 +1,14 @@
 "use client";
 
-import { Button } from "@szum-tech/design-system";
-import * as React from "react";
+import { ErrorFallback } from "~/components/layout/error-fallback";
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  React.useEffect(() => {
-    // biome-ignore lint/suspicious/noConsole: client error boundary logs to the browser console
-    console.error("Application error occurred", {
-      digest: error.digest,
-      message: error.message,
-      stack: error.stack
-    });
-    // TODO: wire this into an error-tracking provider (Sentry, Bugsnag, ...) if needed
-  }, [error]);
-
+/** Replaces the root layout when it fails, so it renders its own `<html>` and `<body>`. */
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry(): void }) {
   return (
     <html lang="en">
       <body>
-        <div className="flex min-h-screen flex-col items-center justify-center">
-          <div className="text-center">
-            <h2 className="text-display-sm mb-4">Something went wrong!</h2>
-            <p className="text-muted-foreground mb-4">A critical error has occurred.</p>
-            <Button onClick={() => reset()}>Try again</Button>
-          </div>
+        <div className="flex min-h-screen flex-col items-center justify-center p-4">
+          <ErrorFallback description="A critical error has occurred." error={error} onRetry={retry} />
         </div>
       </body>
     </html>

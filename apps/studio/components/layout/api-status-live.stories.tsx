@@ -18,6 +18,14 @@ const fetchMock = fn<typeof fetch>();
 const pendingAnswers: Array<(response: Response) => void> = [];
 
 /**
+ * A response whose `json()` settles in microtasks. Reading a real body takes a task, and a tick of the short interval
+ * that lands before it starts a newer check: this answer is then dropped, and nothing answers the newer one.
+ */
+function bufferedResponse(body: string) {
+  return Object.assign(new Response(body), { json: async (): Promise<unknown> => JSON.parse(body) });
+}
+
+/**
  * Answers the newest pending check, the only one whose answer counts, and forgets the older ones: they were
  * superseded, so a later wait for "a pending request" means a new one.
  */
@@ -27,7 +35,7 @@ function answerLatest(response: Response) {
 }
 
 function answerNext(body: unknown) {
-  answerLatest(Response.json(body));
+  answerLatest(bufferedResponse(JSON.stringify(body)));
 }
 
 function stubTabHidden(isHidden: boolean) {
@@ -237,26 +245,28 @@ PollingFlipsTheStatus.test(
 );
 
 PollingFlipsTheStatus.test("Treats an answer that is not the status shape as unavailable", async ({ canvas }) => {
-  answerEveryCheckWith(() => Promise.resolve(Response.json({ status: "weird" })));
+  answerEveryCheckWith(() => Promise.resolve(bufferedResponse(JSON.stringify({ status: "weird" }))));
 
   await expect(await canvas.findByText("API unavailable")).toBeVisible();
   await expect(canvas.getByText("localhost:8000")).toBeVisible();
 });
 
 PollingFlipsTheStatus.test("Does not trust a connected answer that names no host", async ({ canvas }) => {
-  answerEveryCheckWith(() => Promise.resolve(Response.json({ status: "connected" })));
+  answerEveryCheckWith(() => Promise.resolve(bufferedResponse(JSON.stringify({ status: "connected" }))));
 
   await expect(await canvas.findByText("API unavailable")).toBeVisible();
 });
 
 PollingFlipsTheStatus.test("Treats a 200 answer that is not JSON as unavailable", async ({ canvas }) => {
-  answerEveryCheckWith(() => Promise.resolve(new Response("<html>gateway</html>", { status: 200 })));
+  answerEveryCheckWith(() => Promise.resolve(bufferedResponse("<html>gateway</html>")));
 
   await expect(await canvas.findByText("API unavailable")).toBeVisible();
 });
 
 PollingFlipsTheStatus.test("Shows the host of the latest answer", async ({ canvas }) => {
-  answerEveryCheckWith(() => Promise.resolve(Response.json({ host: "api.other:9000", status: "connected" })));
+  answerEveryCheckWith(() =>
+    Promise.resolve(bufferedResponse(JSON.stringify({ host: "api.other:9000", status: "connected" })))
+  );
 
   await expect(await canvas.findByText("api.other:9000")).toBeVisible();
   await expect(canvas.getByText("API connected")).toBeVisible();

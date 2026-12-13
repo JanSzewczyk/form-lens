@@ -11,6 +11,11 @@
     "packages/api-client"
   ],
   "devDependencies": {
-    "nx": "24.0.6"
+    "nx": "24.1.1"
+  },
+  "overrides": {
+    "nx": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

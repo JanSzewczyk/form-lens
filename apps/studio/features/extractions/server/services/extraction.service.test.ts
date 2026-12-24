@@ -10,6 +10,7 @@ import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-statu
 import { SortOrder } from "@form-lens/api-client/schemas/sort-order";
 import { describe, expect, test as it, vi } from "vitest";
 
+import { parseJobListParams } from "~/features/extractions/utils/job-list-params";
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
 import { getExtraction, isExtractionId, listExtractions } from "./extraction.service";
@@ -141,6 +142,41 @@ describe("listExtractions", () => {
     expect(queries[0]?.get("template_id")).toBe(templateId);
     expect(queries[0]?.get("sort")).toBe("filename");
     expect(queries[0]?.get("order")).toBe("asc");
+  });
+
+  it("sends what a page URL names as the query of that page (AC3, AC5, AC6)", async () => {
+    const queries = answerWithPage({});
+    const templateId = "019a6f3e-8c2b-7d41-9a3e-5b2c1d0e4f6a";
+
+    await listExtractions(
+      parseJobListParams({
+        form: templateId,
+        order: "asc",
+        page: "2",
+        sort: "finished_at",
+        status: ["running", "pending"]
+      })
+    );
+
+    const query = queries[0];
+    expect(query?.getAll("status")).toEqual(["pending", "running"]);
+    query?.delete("status");
+    expect(Object.fromEntries(query ?? [])).toEqual({
+      limit: "20",
+      offset: "20",
+      order: "asc",
+      sort: "finished_at",
+      template_id: templateId
+    });
+  });
+
+  it("returns a page past the last one as an empty page with the total, not as an error", async () => {
+    answerWithPage({ items: [], total: 41 });
+
+    const [error, page] = await listExtractions({ ...firstPage, page: 9 });
+
+    expect(error).toBeNull();
+    expect(page).toMatchObject({ items: [], total: 41 });
   });
 
   it.each([[422], [500], [503]])("returns a %i as an HTTP error", async (status) => {

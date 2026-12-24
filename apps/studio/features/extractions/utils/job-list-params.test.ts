@@ -141,6 +141,17 @@ describe("jobListHref", () => {
     expect(parseJobListParams(searchParamsOf(href))).toEqual({ ...onPageThree, ...patch, page: 1 });
   });
 
+  it.each<[string, Partial<JobListParams>]>([
+    ["the default column", { sort: "created_at" }],
+    ["the default direction", { order: "desc" }]
+  ])("returns to page 1 from page 3 for a sort link back to %s (AC10)", (_case, patch) => {
+    const params: JobListParams = { ...onPageThree, order: "asc", sort: "filename" };
+
+    const href = jobListHref(params, patch);
+
+    expect(parseJobListParams(searchParamsOf(href))).toEqual({ ...params, ...patch, page: 1 });
+  });
+
   it("returns to page 1 for a filter change even when the patch names a page", () => {
     const href = jobListHref(onPageThree, { page: 5, status: [running] });
 

@@ -69,6 +69,16 @@ describe("generated client", () => {
     expect(params.get("limit")).toBe("10");
   });
 
+  it("sends the sort column and direction", async () => {
+    const mock = stubFetch(getListExtractionsResponseMock());
+
+    await listExtractions({ sort: "finished_at", order: "asc" });
+
+    const params = new URL(requestedUrl(mock)).searchParams;
+    expect(params.get("sort")).toBe("finished_at");
+    expect(params.get("order")).toBe("asc");
+  });
+
   it("encodes a path parameter into one segment", async () => {
     const mock = stubFetch({ type: "about:blank", title: "Not Found", status: 404 }, 404);
 

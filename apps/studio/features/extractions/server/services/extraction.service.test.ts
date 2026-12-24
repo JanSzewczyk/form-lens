@@ -1,12 +1,18 @@
 import { ApiFailure } from "@form-lens/api-client";
-import { getGetExtractionMockHandler } from "@form-lens/api-client/mocks/extractions";
+import {
+  getGetExtractionMockHandler,
+  getListExtractionsMockHandler,
+  getListExtractionsResponseMock
+} from "@form-lens/api-client/mocks/extractions";
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import { ExtractionSort } from "@form-lens/api-client/schemas/extraction-sort";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import { describe, expect, test as it } from "vitest";
+import { SortOrder } from "@form-lens/api-client/schemas/sort-order";
+import { describe, expect, test as it, vi } from "vitest";
 
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
-import { getExtraction, isExtractionId } from "./extraction.service";
+import { getExtraction, isExtractionId, listExtractions } from "./extraction.service";
 
 describe("getExtraction", () => {
   it("returns the extraction of a 200 as the API sent it", async () => {
@@ -64,5 +70,119 @@ describe("getExtraction", () => {
     const [error] = await getExtraction("44444444-4444-4444-8444-444444444444");
 
     expect(error?.failure).toBe(ApiFailure.NETWORK);
+  });
+});
+
+describe("listExtractions", () => {
+  const firstPage = {
+    order: SortOrder.enum.desc,
+    page: 1,
+    sort: ExtractionSort.enum.created_at,
+    status: [],
+    templateId: null
+  };
+
+  /** Answers `GET /v1/extractions` with a page and records the query the service sent. */
+  function answerWithPage(page: Parameters<typeof getListExtractionsResponseMock>[0]) {
+    const queries: Array<URLSearchParams> = [];
+    server.use(
+      getListExtractionsMockHandler(({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return getListExtractionsResponseMock({ items: [], limit: 20, offset: 0, total: 0, ...page });
+      })
+    );
+    return queries;
+  }
+
+  it("returns the items and the total of a 200", async () => {
+    const items = [getExtractionResponseMock(), getExtractionResponseMock()];
+    answerWithPage({ items, total: 41 });
+
+    const [error, page] = await listExtractions(firstPage);
+
+    expect(error).toBeNull();
+    expect(page).toMatchObject({ items, total: 41 });
+  });
+
+  it("asks for 20 jobs from the start, sorted, with no filter", async () => {
+    const queries = answerWithPage({});
+
+    await listExtractions(firstPage);
+
+    expect(Object.fromEntries(queries[0] ?? [])).toEqual({
+      limit: "20",
+      offset: "0",
+      order: "desc",
+      sort: "created_at"
+    });
+  });
+
+  it("maps page 3 to an offset of two pages (AC3)", async () => {
+    const queries = answerWithPage({});
+
+    await listExtractions({ ...firstPage, page: 3 });
+
+    expect(queries[0]?.get("offset")).toBe("40");
+  });
+
+  it("sends each status, the form and the sort (AC5, AC6)", async () => {
+    const queries = answerWithPage({});
+    const templateId = "6f1c1b5e-0f0e-4b1e-9d36-3f0d8f9c2a10";
+
+    await listExtractions({
+      ...firstPage,
+      order: SortOrder.enum.asc,
+      sort: ExtractionSort.enum.filename,
+      status: [ExtractionStatus.enum.pending, ExtractionStatus.enum.running],
+      templateId
+    });
+
+    expect(queries[0]?.getAll("status")).toEqual(["pending", "running"]);
+    expect(queries[0]?.get("template_id")).toBe(templateId);
+    expect(queries[0]?.get("sort")).toBe("filename");
+    expect(queries[0]?.get("order")).toBe("asc");
+  });
+
+  it.each([[422], [500], [503]])("returns a %i as an HTTP error", async (status) => {
+    server.use(http.get(apiUrl("/v1/extractions"), () => problem(status)));
+
+    const [error, page] = await listExtractions(firstPage);
+
+    expect(page).toBeNull();
+    expect(error).toMatchObject({ failure: ApiFailure.HTTP, status });
+  });
+
+  it("returns an answer of an unexpected shape as a contract error", async () => {
+    server.use(http.get(apiUrl("/v1/extractions"), () => HttpResponse.json({ items: null })));
+
+    const [error] = await listExtractions(firstPage);
+
+    expect(error?.failure).toBe(ApiFailure.CONTRACT);
+  });
+
+  it("returns an unreachable API as a network error instead of throwing", async () => {
+    server.use(http.get(apiUrl("/v1/extractions"), () => HttpResponse.error()));
+
+    const [error] = await listExtractions(firstPage);
+
+    expect(error?.failure).toBe(ApiFailure.NETWORK);
+  });
+
+  it("gives the request a 3 s timeout signal", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    answerWithPage({});
+
+    await listExtractions(firstPage);
+
+    expect(timeout).toHaveBeenCalledWith(3000);
+  });
+
+  it("returns a stalled API as a timeout once the timeout signal aborts", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("timed out", "TimeoutError")));
+    answerWithPage({});
+
+    const [error] = await listExtractions(firstPage);
+
+    expect(error?.failure).toBe(ApiFailure.TIMEOUT);
   });
 });

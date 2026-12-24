@@ -36,7 +36,8 @@ const STEPS_BEHIND: Record<ExtractionStatus, number> = {
   [ExtractionStatus.enum.running]: 2
 };
 
-const BADGE: Record<ExtractionStatus, StatusSummary["badge"]> = {
+/** The label and variant of a status badge. */
+export const BADGE: Record<ExtractionStatus, StatusSummary["badge"]> = {
   [ExtractionStatus.enum.cancelled]: { label: "Cancelled", variant: "secondary" },
   [ExtractionStatus.enum.completed]: { label: "Completed", variant: "success" },
   [ExtractionStatus.enum.failed]: { label: "Failed", variant: "error" },

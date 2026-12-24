@@ -2,9 +2,13 @@
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from uuid import UUID
+from itertools import count
+from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
+from hypothesis import HealthCheck, example, given, settings
+from hypothesis import strategies as st
 
 from formlens.extractions.domain.exceptions import QueueFull
 from formlens.extractions.domain.model import (
@@ -525,6 +529,85 @@ def test_equal_and_empty_values_are_split_over_pages_by_id_without_a_gap_or_a_re
     third, _ = page_ids(repository, sort=ExtractionSort.FILENAME, order=order, limit=2, offset=4)
 
     assert first + second + third == [id_of(n) for n in expected]
+
+
+@pytest.mark.parametrize(
+    ("sort", "low", "high"),
+    [
+        pytest.param(
+            ExtractionSort.STATUS,
+            {"status": ExtractionStatus.COMPLETED, "finished_at": NOW},
+            {"status": ExtractionStatus.PENDING},
+            id="status",
+        ),
+        pytest.param(
+            ExtractionSort.TEMPLATE_NAME, {"template_name": "Alpha"}, {"template_name": "Bravo"}, id="template-name"
+        ),
+        pytest.param(
+            ExtractionSort.FINISHED_AT,
+            {"status": ExtractionStatus.CANCELLED, "finished_at": NOW},
+            {"status": ExtractionStatus.CANCELLED, "finished_at": NOW + timedelta(seconds=1)},
+            id="finished-at",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [
+        pytest.param(SortOrder.ASC, [2, 4, 1, 3, 5], id="asc"),
+        pytest.param(SortOrder.DESC, [5, 3, 1, 4, 2], id="desc"),
+    ],
+)
+def test_equal_values_of_any_field_are_split_over_pages_by_id_not_by_insertion_or_creation_time(
+    repository: ExtractionRepository,
+    sort: ExtractionSort,
+    low: dict[str, Any],
+    high: dict[str, Any],
+    order: SortOrder,
+    expected: list[int],
+) -> None:
+    for n, values, created in ((4, low, 2), (1, high, 3), (5, high, 4), (2, low, 5), (3, high, 1)):
+        stored(repository, n, created_at=NOW + timedelta(seconds=created), **values)
+
+    first, _ = page_ids(repository, sort=sort, order=order, limit=2, offset=0)
+    second, _ = page_ids(repository, sort=sort, order=order, limit=2, offset=2)
+    third, _ = page_ids(repository, sort=sort, order=order, limit=2, offset=4)
+
+    assert first + second + third == [id_of(n) for n in expected]
+
+
+ROW_NUMBERS = count(1)
+FILE_NAMES = st.lists(
+    st.none() | st.text(st.characters(exclude_categories=("Cc", "Cs")), min_size=1, max_size=6), max_size=8
+)
+
+
+@settings(max_examples=50, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@example(filenames=["b", "A", None, "a", "Z", "é", "\U0001f600", "\uffff"], order=SortOrder.ASC)
+@example(filenames=["b", "A", None, "a", "Z", "é", "\U0001f600", "\uffff"], order=SortOrder.DESC)
+@given(filenames=FILE_NAMES, order=st.sampled_from(SortOrder))
+def test_any_file_names_are_ordered_by_code_point_with_empty_ones_last(
+    repository: ExtractionRepository, filenames: list[str | None], order: SortOrder
+) -> None:
+    """The repository lives through every example, so each one keeps to its own template."""
+    template_id = uuid4()
+    rows = [(next(ROW_NUMBERS), filename) for filename in filenames]
+    for n, filename in rows:
+        stored(
+            repository,
+            n,
+            template_id=template_id,
+            status=ExtractionStatus.CANCELLED,
+            finished_at=NOW,
+            filename=filename,
+        )
+
+    result = page_ids(repository, template_id=template_id, sort=ExtractionSort.FILENAME, order=order)
+
+    descending = order is SortOrder.DESC
+    named = sorted(((name, n) for n, name in rows if name is not None), reverse=descending)
+    unnamed = sorted((n for n, name in rows if name is None), reverse=descending)
+    assert result == ([id_of(n) for n in [n for _, n in named] + unnamed], len(rows))
 
 
 def test_the_filters_apply_before_the_sort_and_the_total(repository: ExtractionRepository) -> None:

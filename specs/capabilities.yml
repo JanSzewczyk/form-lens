@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/JanSzewczyk/spec-driven-development/v2.0.4/plugins/sdd/schemas/capabilities.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/JanSzewczyk/spec-driven-development/v2.8.0/plugins/sdd/schemas/capabilities.schema.json
 # SDD configuration. Keys and values: references/capabilities.md in the sdd plugin.
 # `projects` is rewritten by /sdd:doctor init; everything else is yours and is never overwritten.
 format: 3
@@ -17,11 +17,16 @@ projects:
     path: packages/api-client
     stack: TypeScript, Orval-generated client (npm)
 
+planning:
+  research: auto              # auto: /sdd:clarify runs the research agents the spec's size calls for | off
+  review: auto                # plan review in /sdd:tasks: auto (sizes M, L) | on | off
+  agents: []                  # extra research agents, e.g. [agent:security-researcher]
+
 implementation:
   default: in-session         # who implements a task: skill:<name> | agent:<name> | command:<shell> | in-session
   projects:                   # per project, e.g. `api: agent:python-developer`
-    api: skill:python:run-python-task
-    "@form-lens/studio": skill:nextjs:run-nextjs-task
+    api: skill:python-team:run-python-task
+    "@form-lens/studio": skill:frontend-team:run-frontend-task
   isolation:                  # each task in its own sub-session, worktree and branch
     worktree:
       merge: pr               # pr: a PR per task, a human merges | auto: rebase + fast-forward

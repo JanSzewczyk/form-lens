@@ -5,7 +5,14 @@ from datetime import datetime
 from typing import Any, Protocol
 from uuid import UUID
 
-from formlens.extractions.domain.model import Extraction, ExtractionStatus, RecoveryCounts, TemplateSnapshot
+from formlens.extractions.domain.model import (
+    Extraction,
+    ExtractionSort,
+    ExtractionStatus,
+    RecoveryCounts,
+    SortOrder,
+    TemplateSnapshot,
+)
 
 
 class ExtractionRepository(Protocol):
@@ -33,15 +40,18 @@ class ExtractionRepository(Protocol):
         statuses: frozenset[ExtractionStatus],
         template_id: UUID | None,
         finished_after: datetime,
+        sort: ExtractionSort,
+        order: SortOrder,
         limit: int,
         offset: int,
     ) -> tuple[list[Extraction], int]:
-        """Return one page, newest first, and how many extractions match across all pages.
+        """Return one page, ordered by `sort` in `order`, and how many extractions match across all pages.
 
         An empty `statuses` keeps every status; otherwise an extraction matches one of them. `template_id`, when
         given, must match too. An extraction that finished at or before `finished_after` is left out of the page
-        and of the total; one that has not finished is never left out. The id breaks a tie between two
-        extractions created at the same time.
+        and of the total; one that has not finished is never left out. Text is compared by code point. An
+        extraction with no value in the sorted field comes last in both directions. The id, in the same
+        direction, breaks a tie.
         """
         ...
 

@@ -323,6 +323,18 @@
         "title": "ExtractionResponse",
         "type": "object"
       },
+      "ExtractionSort": {
+        "description": "What a list of extractions can be ordered by.",
+        "enum": [
+          "filename",
+          "template_name",
+          "status",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ExtractionSort",
+        "type": "string"
+      },
       "ExtractionStatus": {
         "description": "Where an extraction is in its life.",
         "enum": [
@@ -658,6 +670,15 @@
         ],
         "title": "ReadinessResponse",
         "type": "object"
+      },
+      "SortOrder": {
+        "description": "The direction of an ordering.",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "SortOrder",
+        "type": "string"
       },
       "TemplateCreate": {
         "additionalProperties": false,
@@ -1135,7 +1156,7 @@
     },
     "/v1/extractions": {
       "get": {
-        "description": "List extractions, newest first, one page at a time.\n\n`status` and `template_id` narrow the list; a status given more than once matches any of them, and both\nfilters must match. `total` counts every match across all pages. A finished extraction whose result expired\nis not listed, as `GET /v1/extractions/{extraction_id}` does not find it.",
+        "description": "List extractions, newest first by default, one page at a time.\n\n`status` and `template_id` narrow the list; a status given more than once matches any of them, and both\nfilters must match. `sort` and `order` change the order; text is compared by code point, so upper case\ncomes before lower case. `total` counts every match across all pages. A finished extraction whose result\nexpired is not listed, as `GET /v1/extractions/{extraction_id}` does not find it.",
         "operationId": "list_extractions",
         "parameters": [
           {
@@ -1182,6 +1203,34 @@
                 "3fa85f64-5717-4562-b3fc-2c963f66afa6"
               ],
               "title": "Template Id"
+            }
+          },
+          {
+            "description": "The field the list is ordered by. `status` is ordered alphabetically. Extractions without a value in the field (no `filename`, not finished) come last in both directions.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ExtractionSort",
+              "default": "created_at",
+              "description": "The field the list is ordered by. `status` is ordered alphabetically. Extractions without a value in the field (no `filename`, not finished) come last in both directions.",
+              "examples": [
+                "filename"
+              ]
+            }
+          },
+          {
+            "description": "The direction of the ordering.",
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "desc",
+              "description": "The direction of the ordering.",
+              "examples": [
+                "asc"
+              ]
             }
           },
           {

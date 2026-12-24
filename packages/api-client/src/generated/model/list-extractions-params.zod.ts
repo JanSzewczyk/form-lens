@@ -12,6 +12,8 @@
  */
 import * as zod from 'zod';
 
+export const listExtractionsParamsSortDefault = `created_at`;
+export const listExtractionsParamsOrderDefault = `desc`;
 export const listExtractionsParamsLimitOneMax = 100;
 
 export const listExtractionsParamsOffsetDefault = 0;
@@ -22,6 +24,8 @@ export const listExtractionsParamsOffsetMax = 2147483647;
 export const ListExtractionsParams = zod.object({
   "status": zod.union([zod.array(zod.enum(['pending', 'running', 'completed', 'failed', 'cancelled']).describe('Where an extraction is in its life.')),zod.null()]).optional().describe('Keep extractions in this status. Repeat the parameter to accept several: `?status=pending&status=running`. Omit it to keep every status.'),
   "template_id": zod.union([zod.uuid(),zod.null()]).optional().describe('Keep extractions made with this template; an unknown id gives an empty page.'),
+  "sort": zod.enum(['filename', 'template_name', 'status', 'created_at', 'finished_at']).default(listExtractionsParamsSortDefault).describe('The field the list is ordered by. `status` is ordered alphabetically. Extractions without a value in the field (no `filename`, not finished) come last in both directions.'),
+  "order": zod.enum(['asc', 'desc']).default(listExtractionsParamsOrderDefault).describe('The direction of the ordering.'),
   "limit": zod.union([zod.int().min(1).max(listExtractionsParamsLimitOneMax),zod.null()]).optional().describe('Items per page, 1 to 100. Defaults to the configured page size (20 unless DEFAULT_PAGE_SIZE is set).'),
   "offset": zod.int().min(listExtractionsParamsOffsetMin).max(listExtractionsParamsOffsetMax).default(listExtractionsParamsOffsetDefault).describe('Items to skip from the start of the list.')
 })

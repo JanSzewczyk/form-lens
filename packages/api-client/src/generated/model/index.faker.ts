@@ -39,6 +39,10 @@ import type {
 } from './extraction-response.zod';
 
 import type {
+  ExtractionSort
+} from './extraction-sort.zod';
+
+import type {
   ExtractionStatus
 } from './extraction-status.zod';
 
@@ -73,6 +77,10 @@ import type {
 import type {
   ReadinessResponse
 } from './readiness-response.zod';
+
+import type {
+  SortOrder
+} from './sort-order.zod';
 
 import type {
   TemplateCreate
@@ -112,6 +120,8 @@ export const getExtractionResponseMock = (overrideResponse: Partial<ExtractionRe
 
 export const getExtractionPageMock = (overrideResponse: Partial<ExtractionPage> = {}): ExtractionPage => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ ...getExtractionResponseMock() })), limit: faker.number.int({min: 1}), offset: faker.number.int({min: 0}), total: faker.number.int({min: 0}), ...overrideResponse})
 
+export const getExtractionSortMock = (): ExtractionSort => (faker.helpers.arrayElement(['filename','template_name','status','created_at','finished_at'] as const))
+
 export const getFieldTypeMock = (): FieldType => (faker.helpers.arrayElement(['text','number','integer','boolean','date','choice'] as const))
 
 export const getFieldSpecMock = (overrideResponse: Partial<FieldSpec> = {}): FieldSpec => ({allowed_values: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 50}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 1, max: 100}}))),null,]), description: faker.string.alpha({length: {min: 10, max: 300}}), maximum: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),null,]), minimum: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),null,]), name: (() => faker.helpers.fromRegExp(/[a-z][a-z0-9_]{2,20}/))(), pattern: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 200}}),null,]), required: faker.datatype.boolean(), type: getFieldTypeMock(), ...overrideResponse})
@@ -129,6 +139,8 @@ export const getProblemDetailMock = (overrideResponse: Partial<ProblemDetail> = 
 export const getReadinessResponseMock = (overrideResponse: Partial<ReadinessResponse> = {}): ReadinessResponse => ({checks: {
         [faker.string.alphanumeric(5)]: "ok"
       }, status: "ready", ...overrideResponse})
+
+export const getSortOrderMock = (): SortOrder => (faker.helpers.arrayElement(['asc','desc'] as const))
 
 export const getTemplateCreateMock = (overrideResponse: Partial<TemplateCreate> = {}): TemplateCreate => ({description: faker.string.alpha({length: {min: 10, max: 300}}), fields: Array.from({ length: faker.number.int({min: 1, max: 50}) }, (_, i) => i + 1).map(() => ({ ...getFieldSpecMock() })), name: faker.string.alpha({length: {min: 1, max: 100}}), ...overrideResponse})
 

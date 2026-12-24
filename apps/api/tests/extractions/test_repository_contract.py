@@ -7,7 +7,13 @@ from uuid import UUID
 import pytest
 
 from formlens.extractions.domain.exceptions import QueueFull
-from formlens.extractions.domain.model import Extraction, ExtractionStatus, FailureReason
+from formlens.extractions.domain.model import (
+    Extraction,
+    ExtractionSort,
+    ExtractionStatus,
+    FailureReason,
+    SortOrder,
+)
 from formlens.extractions.domain.ports import ExtractionRepository
 from tests.extractions.factories import NOW, TEMPLATE_ID, ExtractionFactory, TemplateSnapshotFactory
 
@@ -372,8 +378,10 @@ def stored(
     *,
     status: ExtractionStatus = ExtractionStatus.PENDING,
     template_id: UUID = TEMPLATE_ID,
+    template_name: str = "Invoice",
     created_at: datetime = NOW,
     finished_at: datetime | None = None,
+    filename: str | None = None,
 ) -> Extraction:
     """Store extraction number `n` as it is given; a finished one needs `finished_at`."""
     return add(
@@ -381,9 +389,10 @@ def stored(
         ExtractionFactory.build(
             id=id_of(n),
             status=status,
-            template=TemplateSnapshotFactory.build(template_id=template_id),
+            template=TemplateSnapshotFactory.build(template_id=template_id, name=template_name),
             created_at=created_at,
             finished_at=finished_at,
+            filename=filename,
         ),
     )
 
@@ -394,11 +403,19 @@ def page_ids(
     statuses: frozenset[ExtractionStatus] = frozenset(),
     template_id: UUID | None = None,
     finished_after: datetime = EVERY_TIME,
+    sort: ExtractionSort = ExtractionSort.CREATED_AT,
+    order: SortOrder = SortOrder.DESC,
     limit: int = 100,
     offset: int = 0,
 ) -> tuple[list[UUID], int]:
     items, total = repository.page(
-        statuses=statuses, template_id=template_id, finished_after=finished_after, limit=limit, offset=offset
+        statuses=statuses,
+        template_id=template_id,
+        finished_after=finished_after,
+        sort=sort,
+        order=order,
+        limit=limit,
+        offset=offset,
     )
     return [item.id for item in items], total
 
@@ -430,9 +447,101 @@ def test_pages_cut_a_list_with_equal_creation_times_without_a_gap_or_a_repeat(re
 def test_a_page_returns_the_extraction_as_it_was_stored(repository: ExtractionRepository) -> None:
     done = stored(repository, 1, status=ExtractionStatus.COMPLETED, finished_at=NOW)
 
-    items, _ = repository.page(statuses=frozenset(), template_id=None, finished_after=EVERY_TIME, limit=10, offset=0)
+    items, _ = repository.page(
+        statuses=frozenset(),
+        template_id=None,
+        finished_after=EVERY_TIME,
+        sort=ExtractionSort.CREATED_AT,
+        order=SortOrder.DESC,
+        limit=10,
+        offset=0,
+    )
 
     assert items == [done]
+
+
+def store_mixed_rows(repository: ExtractionRepository) -> None:
+    """Store five extractions whose order differs from column to column; 2 and 5 have no file name."""
+    rows: list[tuple[int, str | None, str, ExtractionStatus, int, int | None]] = [
+        (1, "b.pdf", "Cargo", ExtractionStatus.RUNNING, 2, None),
+        (2, None, "Delta", ExtractionStatus.COMPLETED, 4, 9),
+        (3, "c.pdf", "Alpha", ExtractionStatus.PENDING, 1, None),
+        (4, "a.pdf", "Bravo", ExtractionStatus.FAILED, 3, 8),
+        (5, None, "Echo", ExtractionStatus.CANCELLED, 0, 10),
+    ]
+    for n, filename, template_name, status, created, finished in rows:
+        stored(
+            repository,
+            n,
+            filename=filename,
+            template_name=template_name,
+            status=status,
+            created_at=NOW + timedelta(seconds=created),
+            finished_at=None if finished is None else NOW + timedelta(seconds=finished),
+        )
+
+
+@pytest.mark.parametrize(
+    ("sort", "order", "expected"),
+    [
+        pytest.param(ExtractionSort.FILENAME, SortOrder.ASC, [4, 1, 3, 2, 5], id="filename-asc"),
+        pytest.param(ExtractionSort.FILENAME, SortOrder.DESC, [3, 1, 4, 5, 2], id="filename-desc"),
+        pytest.param(ExtractionSort.TEMPLATE_NAME, SortOrder.ASC, [3, 4, 1, 2, 5], id="template-name-asc"),
+        pytest.param(ExtractionSort.TEMPLATE_NAME, SortOrder.DESC, [5, 2, 1, 4, 3], id="template-name-desc"),
+        pytest.param(ExtractionSort.STATUS, SortOrder.ASC, [5, 2, 4, 3, 1], id="status-asc"),
+        pytest.param(ExtractionSort.STATUS, SortOrder.DESC, [1, 3, 4, 2, 5], id="status-desc"),
+        pytest.param(ExtractionSort.CREATED_AT, SortOrder.ASC, [5, 3, 1, 4, 2], id="created-at-asc"),
+        pytest.param(ExtractionSort.CREATED_AT, SortOrder.DESC, [2, 4, 1, 3, 5], id="created-at-desc"),
+        pytest.param(ExtractionSort.FINISHED_AT, SortOrder.ASC, [4, 2, 5, 1, 3], id="finished-at-asc"),
+        pytest.param(ExtractionSort.FINISHED_AT, SortOrder.DESC, [5, 2, 4, 3, 1], id="finished-at-desc"),
+    ],
+)
+def test_a_page_is_ordered_by_the_field_and_direction_with_empty_values_last(
+    repository: ExtractionRepository, sort: ExtractionSort, order: SortOrder, expected: list[int]
+) -> None:
+    store_mixed_rows(repository)
+
+    ids, total = page_ids(repository, sort=sort, order=order)
+
+    assert ids == [id_of(n) for n in expected]
+    assert total == 5
+
+
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [
+        pytest.param(SortOrder.ASC, [1, 2, 3, 4, 5], id="asc"),
+        pytest.param(SortOrder.DESC, [2, 1, 5, 4, 3], id="desc"),
+    ],
+)
+def test_equal_and_empty_values_are_split_over_pages_by_id_without_a_gap_or_a_repeat(
+    repository: ExtractionRepository, order: SortOrder, expected: list[int]
+) -> None:
+    for n, filename in ((3, None), (1, "same.pdf"), (5, None), (2, "same.pdf"), (4, None)):
+        stored(repository, n, filename=filename)
+
+    first, _ = page_ids(repository, sort=ExtractionSort.FILENAME, order=order, limit=2, offset=0)
+    second, _ = page_ids(repository, sort=ExtractionSort.FILENAME, order=order, limit=2, offset=2)
+    third, _ = page_ids(repository, sort=ExtractionSort.FILENAME, order=order, limit=2, offset=4)
+
+    assert first + second + third == [id_of(n) for n in expected]
+
+
+def test_the_filters_apply_before_the_sort_and_the_total(repository: ExtractionRepository) -> None:
+    stored(repository, 1, filename="c.pdf")
+    stored(repository, 2, filename="a.pdf")
+    stored(repository, 3, filename="0.pdf", template_id=OTHER_TEMPLATE_ID)
+    stored(repository, 4, filename="b.pdf", status=ExtractionStatus.FAILED, finished_at=NOW)
+
+    result = page_ids(
+        repository,
+        statuses=frozenset({ExtractionStatus.PENDING}),
+        template_id=TEMPLATE_ID,
+        sort=ExtractionSort.FILENAME,
+        order=SortOrder.ASC,
+    )
+
+    assert result == ([id_of(2), id_of(1)], 2)
 
 
 def test_an_empty_store_gives_an_empty_page_and_a_total_of_zero(repository: ExtractionRepository) -> None:

@@ -8,7 +8,7 @@ from uuid import UUID
 import structlog
 
 from formlens.extractions.domain.exceptions import ExtractionNotCancellable, ExtractionNotFound
-from formlens.extractions.domain.model import Extraction, ExtractionStatus
+from formlens.extractions.domain.model import Extraction, ExtractionSort, ExtractionStatus, SortOrder
 from formlens.extractions.domain.ports import ExtractionRepository, TemplateCatalog, TextSource
 
 log = structlog.get_logger(__name__)
@@ -76,9 +76,16 @@ class ExtractionService:
             log.exception("template_mark_used_failed", extraction_id=str(extraction.id), template_id=str(template_id))
 
     def page(
-        self, *, statuses: Collection[ExtractionStatus], template_id: UUID | None, limit: int, offset: int
+        self,
+        *,
+        statuses: Collection[ExtractionStatus],
+        template_id: UUID | None,
+        sort: ExtractionSort,
+        order: SortOrder,
+        limit: int,
+        offset: int,
     ) -> tuple[list[Extraction], int]:
-        """Return one page of extractions, newest first, and the total that match.
+        """Return one page of extractions, ordered by `sort` in `order`, and the total that match.
 
         Repeated statuses count once. A finished extraction past its time to live is left out of the page and of
         the total, the same rule under which `get` does not find it.
@@ -87,6 +94,8 @@ class ExtractionService:
             statuses=frozenset(statuses),
             template_id=template_id,
             finished_after=self._clock() - self._result_ttl,
+            sort=sort,
+            order=order,
             limit=limit,
             offset=offset,
         )

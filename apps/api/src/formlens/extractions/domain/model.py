@@ -24,6 +24,23 @@ class ExtractionStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class ExtractionSort(StrEnum):
+    """What a list of extractions can be ordered by."""
+
+    FILENAME = "filename"
+    TEMPLATE_NAME = "template_name"
+    STATUS = "status"
+    CREATED_AT = "created_at"
+    FINISHED_AT = "finished_at"
+
+
+class SortOrder(StrEnum):
+    """The direction of an ordering."""
+
+    ASC = "asc"
+    DESC = "desc"
+
+
 class FailureReason(StrEnum):
     """Why an extraction failed."""
 

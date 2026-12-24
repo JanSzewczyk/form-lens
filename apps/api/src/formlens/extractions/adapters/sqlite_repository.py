@@ -10,7 +10,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import CursorResult, case, delete, func, insert, literal, or_, select, update
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from formlens.database import Database
 from formlens.extractions.adapters.tables import ExtractionInputRow, ExtractionRow
@@ -19,12 +19,22 @@ from formlens.extractions.domain.model import (
     FAILURE_MESSAGES,
     Extraction,
     ExtractionError,
+    ExtractionSort,
     ExtractionStatus,
     FailureReason,
     RecoveryCounts,
     SnapshotField,
+    SortOrder,
     TemplateSnapshot,
 )
+
+_SORT_COLUMNS: dict[ExtractionSort, InstrumentedAttribute[Any]] = {
+    ExtractionSort.FILENAME: ExtractionRow.filename,
+    ExtractionSort.TEMPLATE_NAME: ExtractionRow.template_name,
+    ExtractionSort.STATUS: ExtractionRow.status,
+    ExtractionSort.CREATED_AT: ExtractionRow.created_at,
+    ExtractionSort.FINISHED_AT: ExtractionRow.finished_at,
+}
 
 
 def _changed(result: Any) -> int:
@@ -120,24 +130,33 @@ class SqliteExtractionRepository:
         statuses: frozenset[ExtractionStatus],
         template_id: UUID | None,
         finished_after: datetime,
+        sort: ExtractionSort,
+        order: SortOrder,
         limit: int,
         offset: int,
     ) -> tuple[list[Extraction], int]:
         """Read one page and the total in one session.
 
         The expiry is the negation of `Extraction.is_expired`: a row is kept while it has not finished or
-        finished after `finished_after`. Newest first; the id breaks a tie.
+        finished after `finished_after`. `NULLS LAST` is explicit because SQLite puts NULL first when
+        ascending; the id, in the same direction, breaks a tie.
         """
         matching = [or_(ExtractionRow.finished_at.is_(None), ExtractionRow.finished_at > finished_after)]
         if statuses:
             matching.append(ExtractionRow.status.in_(sorted(status.value for status in statuses)))
         if template_id is not None:
             matching.append(ExtractionRow.template_id == template_id)
+        column = _SORT_COLUMNS[sort]
+        by_field, by_id = (
+            (column.asc(), ExtractionRow.id.asc())
+            if order is SortOrder.ASC
+            else (column.desc(), ExtractionRow.id.desc())
+        )
         with self._database.read() as session:
             rows = session.scalars(
                 select(ExtractionRow)
                 .where(*matching)
-                .order_by(ExtractionRow.created_at.desc(), ExtractionRow.id.desc())
+                .order_by(by_field.nulls_last(), by_id)
                 .limit(limit)
                 .offset(offset)
             ).all()

@@ -15,7 +15,7 @@ from formlens.extractions.domain.exceptions import (
     UploadTooLarge,
     UploadUnsupported,
 )
-from formlens.extractions.domain.model import Extraction, ExtractionStatus
+from formlens.extractions.domain.model import Extraction, ExtractionSort, ExtractionStatus, SortOrder
 from formlens.extractions.service_layer.service import utc_now
 from tests.extractions.factories import NOW, TEMPLATE_ID, ExtractionFactory, TemplateSnapshotFactory
 from tests.extractions.fakes import PDF, FakeExtractionRepository
@@ -197,9 +197,13 @@ def test_a_page_drops_a_finished_extraction_at_its_time_to_live_and_counts_witho
     harness.repository.add(old, b"", max_pending=10)
     harness.clock.now = finished_at + harness.ttl - timedelta(microseconds=1)
 
-    before = harness.service.page(statuses=[], template_id=None, limit=10, offset=0)
+    before = harness.service.page(
+        statuses=[], template_id=None, sort=ExtractionSort.CREATED_AT, order=SortOrder.DESC, limit=10, offset=0
+    )
     harness.clock.now = finished_at + harness.ttl
-    after = harness.service.page(statuses=[], template_id=None, limit=10, offset=0)
+    after = harness.service.page(
+        statuses=[], template_id=None, sort=ExtractionSort.CREATED_AT, order=SortOrder.DESC, limit=10, offset=0
+    )
 
     assert before == ([old], 1)
     assert after == ([], 0)
@@ -210,7 +214,9 @@ def test_a_page_keeps_extractions_that_have_not_finished_however_old() -> None:
     waiting = ExtractionFactory.build(id=UUID(int=1), created_at=NOW - timedelta(days=100))
     harness.repository.add(waiting, b"", max_pending=10)
 
-    items, total = harness.service.page(statuses=[], template_id=None, limit=10, offset=0)
+    items, total = harness.service.page(
+        statuses=[], template_id=None, sort=ExtractionSort.CREATED_AT, order=SortOrder.DESC, limit=10, offset=0
+    )
 
     assert (items, total) == ([waiting], 1)
 
@@ -223,11 +229,40 @@ def test_a_status_given_twice_is_the_same_as_given_once() -> None:
         harness.repository.add(extraction, b"", max_pending=10)
 
     twice = harness.service.page(
-        statuses=[ExtractionStatus.FAILED, ExtractionStatus.FAILED], template_id=None, limit=10, offset=0
+        statuses=[ExtractionStatus.FAILED, ExtractionStatus.FAILED],
+        template_id=None,
+        sort=ExtractionSort.CREATED_AT,
+        order=SortOrder.DESC,
+        limit=10,
+        offset=0,
     )
-    once = harness.service.page(statuses=[ExtractionStatus.FAILED], template_id=None, limit=10, offset=0)
+    once = harness.service.page(
+        statuses=[ExtractionStatus.FAILED],
+        template_id=None,
+        sort=ExtractionSort.CREATED_AT,
+        order=SortOrder.DESC,
+        limit=10,
+        offset=0,
+    )
 
     assert twice == once == ([failed], 1)
+
+
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [pytest.param(SortOrder.ASC, [3, 1, 2], id="asc"), pytest.param(SortOrder.DESC, [2, 1, 3], id="desc")],
+)
+def test_a_page_is_ordered_as_the_caller_asks(order: SortOrder, expected: list[int]) -> None:
+    harness = Harness()
+    for n, filename in ((1, "b.pdf"), (2, "c.pdf"), (3, "a.pdf")):
+        extraction = ExtractionFactory.build(id=UUID(int=n), filename=filename, created_at=NOW + timedelta(seconds=n))
+        harness.repository.add(extraction, b"", max_pending=10)
+
+    items, _ = harness.service.page(
+        statuses=[], template_id=None, sort=ExtractionSort.FILENAME, order=order, limit=10, offset=0
+    )
+
+    assert [item.id for item in items] == [UUID(int=n) for n in expected]
 
 
 def test_the_default_clock_is_aware_utc() -> None:

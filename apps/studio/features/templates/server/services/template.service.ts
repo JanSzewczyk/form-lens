@@ -5,6 +5,7 @@ import {
   getTemplate as getTemplateRequest,
   listTemplates as listTemplatesRequest
 } from "@form-lens/api-client/client/templates";
+import { listTemplatesParamsLimitOneMax } from "@form-lens/api-client/schemas/list-templates-params";
 import type { TemplatePage } from "@form-lens/api-client/schemas/template-page";
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import * as React from "react";
@@ -54,4 +55,19 @@ export async function listTemplates({
     { limit: TEMPLATE_PAGE_SIZE, offset: (page - 1) * TEMPLATE_PAGE_SIZE, search: term === "" ? undefined : term },
     { timeoutMs: LIST_TIMEOUT_MS }
   );
+}
+
+/**
+ * The id and name of the forms a list can be filtered by. Only as many as one request returns: any further form is
+ * left out. The caller decides what a failure means and logs it.
+ */
+export async function listFormOptions(): Promise<ApiResult<Array<{ id: string; name: string }>>> {
+  const [error, page] = await listTemplatesRequest(
+    { limit: listTemplatesParamsLimitOneMax },
+    { timeoutMs: LIST_TIMEOUT_MS }
+  );
+  if (error) {
+    return [error, null];
+  }
+  return [null, page.items.map(({ id, name }) => ({ id, name }))];
 }

@@ -1,5 +1,6 @@
 import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import * as React from "react";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
 import { parseJobListParams } from "~/features/extractions/utils/job-list-params";
@@ -93,3 +94,187 @@ ApiUnavailable.test("Shows the error with a retry and keeps the filters", async 
   );
   await expect(canvas.getByRole("checkbox", { name: "Failed" })).toBeChecked();
 });
+
+/** The filtered form is not the first one, so falling back to the first option is visible. */
+const FORM_OPTIONS = [
+  { id: "1b8f0a52-7d3e-4c11-9a2b-5e6f7a8b9c0d", name: "Lease agreement" },
+  { id: "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11", name: "VAT invoice" },
+  { id: "9c2d4e6f-1a3b-4d5c-8e7f-0a1b2c3d4e5f", name: "Receipt" }
+];
+const FILTERED_FORM_ID = "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11";
+
+/**
+ * Stands for the page across refreshes: a failed one brings the error and no form options to the same mounted list, a
+ * later one brings both back.
+ */
+function RefreshedList({ forms, params, result }: React.ComponentProps<typeof JobList>) {
+  const [isDown, setDown] = React.useState(false);
+
+  return (
+    <>
+      <button onClick={() => setDown(!isDown)} type="button">
+        {isDown ? "Recover the API" : "Fail the refresh"}
+      </button>
+      <JobList forms={isDown ? [] : forms} params={params} result={isDown ? UNAVAILABLE : result} />
+    </>
+  );
+}
+
+export const FailedRefresh = meta.story({
+  args: { forms: FORM_OPTIONS, params: parseJobListParams({ form: FILTERED_FORM_ID }) },
+  render: (args) => <RefreshedList {...args} />
+});
+
+FailedRefresh.test(
+  "Keeps the chosen form when a refresh fails and after it recovers (AC17)",
+  async ({ canvas, userEvent }) => {
+    const select = canvas.getByRole("combobox", { name: "Form" });
+    function submittedForm() {
+      return new FormData(canvas.getByRole<HTMLFormElement>("form", { name: "Filter jobs" })).get("form");
+    }
+    await expect(select).toHaveValue(FILTERED_FORM_ID);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Fail the refresh" }));
+
+    await expect(canvas.getByRole("alert")).toBeVisible();
+    await expect(select).toHaveValue(FILTERED_FORM_ID);
+    await expect(submittedForm()).toBe(FILTERED_FORM_ID);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Recover the API" }));
+
+    await expect(canvas.getByRole("table")).toBeVisible();
+    await expect(select).toHaveValue(FILTERED_FORM_ID);
+    await expect(submittedForm()).toBe(FILTERED_FORM_ID);
+    await expect(canvas.getByRole("option", { name: "VAT invoice", selected: true })).toBeInTheDocument();
+  }
+);
+
+/** Every entry the filter form would send when "Apply filters" is pressed, without leaving the test page. */
+async function applyFilters(form: HTMLElement, click: () => Promise<void>) {
+  const sent: Array<Array<[string, FormDataEntryValue]>> = [];
+  function capture(event: Event) {
+    event.preventDefault();
+    sent.push([...new FormData(event.target as HTMLFormElement)]);
+  }
+  form.addEventListener("submit", capture);
+  await click();
+  form.removeEventListener("submit", capture);
+  return sent;
+}
+
+export const FailedRefreshOfSortedList = meta.story({
+  args: {
+    forms: FORM_OPTIONS,
+    params: parseJobListParams({
+      form: FILTERED_FORM_ID,
+      order: "asc",
+      page: "2",
+      sort: "filename",
+      status: "failed"
+    })
+  },
+  render: (args) => <RefreshedList {...args} />
+});
+
+FailedRefreshOfSortedList.test(
+  "Keeps every filter and the sort when a refresh fails (AC17)",
+  async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Fail the refresh" }));
+
+    await expect(canvas.getByRole("link", { name: "Retry" })).toHaveAttribute(
+      "href",
+      `/jobs?status=failed&form=${FILTERED_FORM_ID}&sort=filename&order=asc&page=2`
+    );
+    const sent = await applyFilters(canvas.getByRole("form", { name: "Filter jobs" }), () =>
+      userEvent.click(canvas.getByRole("button", { name: "Apply filters" }))
+    );
+    await expect(sent).toEqual([
+      [
+        ["sort", "filename"],
+        ["order", "asc"],
+        ["status", "failed"],
+        ["form", FILTERED_FORM_ID]
+      ]
+    ]);
+  }
+);
+
+const NEXT_FILTERED_FORM_ID = "9c2d4e6f-1a3b-4d5c-8e7f-0a1b2c3d4e5f";
+
+/** Stands for a client navigation to another filter and sort that fails: new params and the error in one render. */
+function NavigationToFailure({ forms, params, result }: React.ComponentProps<typeof JobList>) {
+  const [hasNavigated, setNavigated] = React.useState(false);
+
+  return (
+    <>
+      <button onClick={() => setNavigated(true)} type="button">
+        Navigate while the API is down
+      </button>
+      <JobList
+        forms={hasNavigated ? [] : forms}
+        params={
+          hasNavigated ? parseJobListParams({ form: NEXT_FILTERED_FORM_ID, order: "asc", sort: "status" }) : params
+        }
+        result={hasNavigated ? UNAVAILABLE : result}
+      />
+    </>
+  );
+}
+
+export const FailedNavigation = meta.story({
+  args: { forms: FORM_OPTIONS, params: parseJobListParams({ form: FILTERED_FORM_ID }) },
+  render: (args) => <NavigationToFailure {...args} />
+});
+
+FailedNavigation.test(
+  "Carries the new form and sort into the error state after a navigation (AC17)",
+  async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Navigate while the API is down" }));
+
+    await expect(canvas.getByRole("alert")).toBeVisible();
+    const sent = await applyFilters(canvas.getByRole("form", { name: "Filter jobs" }), () =>
+      userEvent.click(canvas.getByRole("button", { name: "Apply filters" }))
+    );
+    await expect(sent).toEqual([
+      [
+        ["sort", "status"],
+        ["order", "asc"],
+        ["form", NEXT_FILTERED_FORM_ID]
+      ]
+    ]);
+  }
+);
+
+/** Stands for the page: following "Next" hands the same list the rows and params of the next page. */
+function NavigatingList({ params }: React.ComponentProps<typeof JobList>) {
+  const [page, setPage] = React.useState(params.page);
+
+  function followNext(event: React.MouseEvent) {
+    if ((event.target as Element).closest('a[rel="next"]')) {
+      event.preventDefault();
+      setPage(page + 1);
+    }
+  }
+
+  return (
+    <div onClickCapture={followNext}>
+      <JobList forms={[]} params={{ ...params, page }} result={listed(page === 3 ? JOBS.slice(0, 1) : [...JOBS], 45)} />
+    </div>
+  );
+}
+
+export const BeforeLastPage = meta.story({
+  args: { params: parseJobListParams({ page: "2" }) },
+  render: (args) => <NavigatingList {...args} />
+});
+
+BeforeLastPage.test(
+  "Keeps the focus in the pager when the list reaches its last page",
+  async ({ canvas, userEvent }) => {
+    canvas.getByRole("link", { name: "Next" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect(canvas.getByRole("button", { name: "Next" })).toBeDisabled();
+    await expect(canvas.getByText("Page 3 of 3 · 45 jobs")).toHaveFocus();
+  }
+);

@@ -1,6 +1,6 @@
 import { SidebarProvider } from "@szum-tech/design-system";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 const navigation = vi.hoisted(() => ({ pathname: "/forms" }));
 
@@ -25,7 +25,7 @@ function sidebarAt(pathname: string): string {
 }
 
 describe("AppBreadcrumbs", () => {
-  it("shows the section alone as the current page on the list", () => {
+  test("shows the section alone as the current page on the list", () => {
     const html = breadcrumbsAt("/forms");
 
     expect(html).toContain('aria-current="page"');
@@ -33,32 +33,32 @@ describe("AppBreadcrumbs", () => {
     expect(html).not.toContain("New form");
   });
 
-  it("links the section and names the create page as the current one (AC12)", () => {
+  test("links the section and names the create page as the current one (AC12)", () => {
     const html = breadcrumbsAt("/forms/new");
 
     expect(html).toContain('href="/forms"');
     expect(html).toContain("New form");
   });
 
-  it("names the edit page of any form (AC17)", () => {
+  test("names the edit page of any form (AC17)", () => {
     const html = breadcrumbsAt("/forms/6f1c1b5e-0f0e-4b1e-9d36-3f0d8f9c2a10/edit");
 
     expect(html).toContain('href="/forms"');
     expect(html).toContain("Edit form");
   });
 
-  it("shows the placeholder sections without a second level", () => {
+  test("shows the placeholder sections without a second level", () => {
     expect(breadcrumbsAt("/jobs")).toContain("Jobs");
     expect(breadcrumbsAt("/documents/new")).toContain("New document");
   });
 
-  it("shows nothing for a path outside the sections", () => {
+  test("shows nothing for a path outside the sections", () => {
     expect(breadcrumbsAt("/somewhere-else")).not.toContain("<li");
   });
 });
 
 describe("SidebarNav", () => {
-  it("lists the three sections and marks only the current one (AC1)", () => {
+  test("lists the three sections and marks only the current one (AC1)", () => {
     const html = sidebarAt("/forms/new");
 
     for (const label of ["Forms", "New document", "Jobs"]) {
@@ -67,7 +67,7 @@ describe("SidebarNav", () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
-  it("marks no section on a page outside them", () => {
+  test("marks no section on a page outside them", () => {
     expect(sidebarAt("/somewhere-else")).not.toContain("aria-current");
   });
 });

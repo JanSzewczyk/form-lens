@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TOAST_COOKIE_NAME } from "~/lib/toast/constants";
 import { readAndClearToastCookie } from "~/lib/toast/read-toast-cookie";
@@ -41,14 +41,14 @@ describe("readAndClearToastCookie", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns null when there is no toast cookie and leaves other cookies alone", () => {
+  test("returns null when there is no toast cookie and leaves other cookies alone", () => {
     const jar = stubCookieJar({ theme: "dark" });
 
     expect(readAndClearToastCookie()).toBeNull();
     expect(jar.get("theme")).toBe("dark");
   });
 
-  it("returns the message and type, and removes the cookie so it fires once", () => {
+  test("returns the message and type, and removes the cookie so it fires once", () => {
     const jar = stubCookieJar({ [TOAST_COOKIE_NAME]: toastCookie({ message: "Form saved", type: "success" }) });
 
     expect(readAndClearToastCookie()).toEqual({ message: "Form saved", type: ToastType.success });
@@ -56,7 +56,7 @@ describe("readAndClearToastCookie", () => {
     expect(readAndClearToastCookie()).toBeNull();
   });
 
-  it("finds the cookie among others and leaves them in place", () => {
+  test("finds the cookie among others and leaves them in place", () => {
     const jar = stubCookieJar({
       a: "1",
       [TOAST_COOKIE_NAME]: toastCookie({ message: "Form deleted", type: "info" }),
@@ -67,7 +67,7 @@ describe("readAndClearToastCookie", () => {
     expect([...jar.keys()]).toEqual(["a", "z"]);
   });
 
-  it("does not take a cookie whose name only starts like the toast cookie", () => {
+  test("does not take a cookie whose name only starts like the toast cookie", () => {
     const jar = stubCookieJar({
       [`${TOAST_COOKIE_NAME}_other`]: toastCookie({ message: "Not mine", type: "success" })
     });
@@ -76,14 +76,14 @@ describe("readAndClearToastCookie", () => {
     expect(jar.size).toBe(1);
   });
 
-  it("reads a message with quotes, semicolons and non-ASCII text", () => {
+  test("reads a message with quotes, semicolons and non-ASCII text", () => {
     const message = 'Form "Faktura; zażółć" saved';
     stubCookieJar({ [TOAST_COOKIE_NAME]: toastCookie({ message, type: "success" }) });
 
     expect(readAndClearToastCookie()?.message).toBe(message);
   });
 
-  it.each([
+  test.each([
     ["not JSON", "%7Bnot%20json"],
     ["JSON null", toastCookie(null)],
     ["a JSON string", toastCookie("Form saved")],

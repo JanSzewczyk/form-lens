@@ -205,3 +205,62 @@ HiddenTab.test("Does not refresh while the tab is hidden and resumes when it is 
   await expect(getRouter().refresh).toHaveBeenCalledOnce();
   await waitFor(() => expect(getRouter().refresh).toHaveBeenCalledTimes(2), { timeout: 5000 });
 });
+
+/** Hands the refresher a new array of the same jobs far more often than every 3 s. */
+function RerenderedPage({ initial }: { initial: Jobs }) {
+  const [page, setPage] = React.useState({ jobs: initial, renders: 0 });
+
+  React.useEffect(() => {
+    const timer = setInterval(() => setPage(({ jobs, renders }) => ({ jobs: [...jobs], renders: renders + 1 })), 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <>
+      <p>New arrays: {page.renders}</p>
+      <JobListRefresher jobs={page.jobs} />
+    </>
+  );
+}
+
+export const NewArrayEveryRender = meta.story({
+  render: ({ jobs }) => <RerenderedPage initial={jobs} />
+});
+
+NewArrayEveryRender.test("A new jobs array does not restart the 3 s timer (AC18)", async ({ canvas }) => {
+  await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled(), { timeout: 5000 });
+
+  /** At least 5 new arrays came in within the 3 s before the refresh. */
+  await expect(Number(canvas.getByText(/^New arrays:/).textContent?.replace(/\D/g, ""))).toBeGreaterThanOrEqual(5);
+});
+
+/** Stands for a page or filter change that keeps the refresher mounted. */
+function PagedJobs({ initial, next }: { initial: Jobs; next: Jobs }) {
+  const [jobs, setJobs] = React.useState(initial);
+
+  return (
+    <>
+      <button onClick={() => setJobs(next)} type="button">
+        Next page
+      </button>
+      <JobListRefresher jobs={jobs} />
+    </>
+  );
+}
+
+export const UnfinishedJobOnNextPage = meta.story({
+  args: { jobs: [INVOICE_COMPLETED] },
+  render: ({ jobs }) => <PagedJobs initial={jobs} next={[LEASE_PENDING]} />
+});
+
+UnfinishedJobOnNextPage.test(
+  "Starts refreshing when an unfinished job appears, without announcing it (AC18, AC22)",
+  async ({ canvas, userEvent }) => {
+    await expect(getRouter().refresh).not.toHaveBeenCalled();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled(), { timeout: 5000 });
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
+  }
+);

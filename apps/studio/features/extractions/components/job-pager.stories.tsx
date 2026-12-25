@@ -115,6 +115,33 @@ LastPage.test("Disables next and links the previous page", async ({ canvas }) =>
   await expect(canvas.getByRole("link", { name: "Previous" })).toHaveAttribute("href", "/jobs?page=2");
 });
 
+export const TwoPages = meta.story({ args: { total: 40 } });
+
+TwoPages.test(
+  "Moves the focus to the position at each end, there and back",
+  async ({ canvas, canvasElement, userEvent }) => {
+    canvas.getByRole("link", { name: "Next" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect(canvas.getByRole("button", { name: "Next" })).toBeDisabled();
+    await expect(canvas.getByText("Page 2 of 2 · 40 jobs")).toHaveFocus();
+
+    canvas.getByRole("link", { name: "Previous" }).focus();
+    await expect(canvasElement.ownerDocument.body).not.toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect(canvas.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await expect(canvas.getByText("Page 1 of 2 · 40 jobs")).toHaveFocus();
+  }
+);
+
+TwoPages.test("Keeps the focus in the pager after a mouse click onto the last page", async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole("link", { name: "Next" }));
+
+  await expect(canvas.getByRole("button", { name: "Next" })).toBeDisabled();
+  await expect(canvas.getByText("Page 2 of 2 · 40 jobs")).toHaveFocus();
+});
+
 export const LongList = meta.story({ args: { params: parseJobListParams({ page: "2" }), total: 100 } });
 
 LongList.test("Keeps the focus on the link while the move stays between the ends", async ({ canvas, userEvent }) => {

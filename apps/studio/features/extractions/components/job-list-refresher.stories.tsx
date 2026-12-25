@@ -763,6 +763,63 @@ BackToViewAfterFailedOne.test(
   }
 );
 
+export const BackToViewDuringLookup = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
+  render: () => (
+    <SteppedPage
+      steps={[
+        { jobs: [INVOICE_PENDING] },
+        { jobs: [] },
+        { jobs: [LEASE_PENDING], viewKey: "/jobs?page=2" },
+        { jobs: [] }
+      ]}
+    />
+  )
+});
+
+BackToViewDuringLookup.test(
+  "Says nothing of a lookup sent before the user went to another page and back (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    await userEvent.click(button);
+    await waitForLookup();
+    await userEvent.click(button);
+    await userEvent.click(button);
+
+    await answerHeldLookups();
+
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
+  }
+);
+
+export const JobBackWithNewStatusDuringLookup = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
+  render: () => (
+    <SteppedPage
+      steps={[
+        { jobs: [INVOICE_PENDING, LEASE_PENDING] },
+        { jobs: [LEASE_PENDING] },
+        { jobs: [INVOICE_COMPLETED, LEASE_PENDING] }
+      ]}
+    />
+  )
+});
+
+JobBackWithNewStatusDuringLookup.test(
+  "Announces once a job that is back with a new status before its lookup answered (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    await userEvent.click(button);
+    await waitForLookup();
+    await userEvent.click(button);
+    await expect(canvas.getByRole("status").textContent).toBe("invoice.pdf: Completed");
+
+    await answerHeldLookups();
+
+    await expect(canvas.getByRole("status").textContent).toBe("invoice.pdf: Completed");
+  }
+);
+
 export const JobLeftInStrictMode = meta.story({
   beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: foundAs(INVOICE_COMPLETED) }),
   render: () => (

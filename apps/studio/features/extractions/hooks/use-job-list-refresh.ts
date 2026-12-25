@@ -52,23 +52,30 @@ export function useJobListAnnouncements({
   isLoadFailed: boolean;
 }): Array<Announcement> {
   const [announcements, setAnnouncements] = React.useState<Array<Announcement>>([]);
-  /** The jobs of the last load that succeeded. */
-  const baseline = React.useRef({ jobs, viewKey });
-  /** The view on screen now, which a lookup that answers late is checked against. */
-  const currentViewKey = React.useRef(viewKey);
+  /** The jobs of the last load that succeeded; `null` once another view failed to load. */
+  const baseline = React.useRef<{ jobs: ReadonlyArray<RefreshedJob>; viewKey: string } | null>({ jobs, viewKey });
+  /** The lookups not answered yet, by job id. A lookup removed or replaced here announces nothing. */
+  const pendingLookups = React.useRef(new Map<string, { lastSeen: RefreshedJob }>());
 
   /**
    * The baseline is replaced before any lookup starts, so a repeated run of the effect finds nothing to announce. There
    * is no cleanup: the next refresh must not abort a lookup, and each one has its own deadline.
    */
   React.useEffect(() => {
-    currentViewKey.current = viewKey;
+    const previous = baseline.current;
+    const isSameView = previous?.viewKey === viewKey;
+    if (!isSameView) {
+      pendingLookups.current.clear();
+    }
     if (isLoadFailed) {
+      /** The user has moved on, so coming back to the old view must not report what changed meanwhile. */
+      if (!isSameView) {
+        baseline.current = null;
+      }
       return;
     }
-    const previous = baseline.current;
     baseline.current = { jobs, viewKey };
-    if (previous.viewKey !== viewKey) {
+    if (!previous || !isSameView) {
       return;
     }
 
@@ -80,14 +87,32 @@ export function useJobListAnnouncements({
       }
     }
 
-    announce(findStatusChanges(previous.jobs, jobs).map(describeChange));
+    /** A job back before its lookup answered is compared on the page instead, with the status last seen there. */
+    const returned = jobs.flatMap(({ id }) => {
+      const lookup = pendingLookups.current.get(id);
+      pendingLookups.current.delete(id);
+      return lookup ? [lookup.lastSeen] : [];
+    });
+    announce(findStatusChanges([...previous.jobs, ...returned], jobs).map(describeChange));
 
-    const departed = findDepartedJobs(previous.jobs, jobs);
-    if (departed.length > 0) {
-      void Promise.all(departed.map((job) => describeDeparture(job))).then((texts) => {
-        if (currentViewKey.current === viewKey) {
-          announce(texts.filter((text) => text !== null));
-        }
+    const lookups = findDepartedJobs(previous.jobs, jobs).map((job) => {
+      const lookup = { lastSeen: job };
+      pendingLookups.current.set(job.id, lookup);
+      return lookup;
+    });
+    if (lookups.length > 0) {
+      void Promise.all(
+        lookups.map(async (lookup) => ({ lookup, text: await describeDeparture(lookup.lastSeen) }))
+      ).then((answers) => {
+        const texts = answers.flatMap(({ lookup, text }) => {
+          const { id } = lookup.lastSeen;
+          if (pendingLookups.current.get(id) !== lookup) {
+            return [];
+          }
+          pendingLookups.current.delete(id);
+          return text === null ? [] : [text];
+        });
+        announce(texts);
       });
     }
   }, [jobs, viewKey, isLoadFailed]);

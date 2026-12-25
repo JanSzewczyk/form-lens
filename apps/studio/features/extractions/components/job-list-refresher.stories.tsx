@@ -366,13 +366,13 @@ function answerLookups(msw: SetupWorker, answers: Record<string, LookupAnswer>) 
 /** Answers the lookup held by `heldLookup`; set by the latest one. */
 let releaseHeldLookup: () => void = () => undefined;
 
-/** A lookup that answers `job` only once `releaseHeldLookup` is called. */
-function heldLookup(job: Jobs[number]): LookupAnswer {
+/** A lookup that gives `answer` only once `releaseHeldLookup` is called. */
+function heldLookup(answer: LookupAnswer): LookupAnswer {
   const { promise, resolve } = Promise.withResolvers<void>();
   releaseHeldLookup = () => resolve();
   return async () => {
     await promise;
-    return foundAs(job)();
+    return answer();
   };
 }
 
@@ -415,7 +415,7 @@ LastJobLeft.test("Announces the job that left an empty list behind (AC22)", asyn
 
 export const SlowLookup = meta.story({
   args: { jobs: [INVOICE_PENDING, LEASE_PENDING] },
-  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(INVOICE_COMPLETED) }),
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
   render: ({ jobs }) => <RefreshedPage answers={[[LEASE_PENDING]]} initial={jobs} />
 });
 
@@ -454,24 +454,31 @@ JobsLeftWithSameAndNewStatus.test(
 );
 
 export const JobsThatCannotBeLookedUp = meta.story({
-  args: { jobs: [INVOICE_PENDING, LEASE_PENDING, FIRST_UNNAMED_PENDING] },
+  args: { jobs: [INVOICE_PENDING, LEASE_PENDING, FIRST_UNNAMED_PENDING, SECOND_UNNAMED_PENDING] },
   beforeEach: ({ msw }) =>
     answerLookups(msw, {
       [FIRST_UNNAMED_PENDING.id]: () => HttpResponse.error(),
       [INVOICE_PENDING.id]: failedWith(404),
-      [LEASE_PENDING.id]: failedWith(502)
+      [LEASE_PENDING.id]: failedWith(502),
+      /** A 200 whose body is not an extraction. */
+      [SECOND_UNNAMED_PENDING.id]: () => HttpResponse.json({ status: ExtractionStatus.enum.completed })
     }),
   render: ({ jobs }) => <RefreshedPage answers={[[]]} initial={jobs} />
 });
 
 JobsThatCannotBeLookedUp.test(
-  "Says a job left the list, with no status, on 404, 502 and a network error (AC22)",
+  "Says a job left the list, with no status, on 404, 502, a network error and an unreadable 200 (AC22)",
   async ({ canvas }) => {
     returnToTab();
 
     await waitFor(() =>
       expect(canvas.getByRole("status").textContent).toBe(
-        "invoice.pdf: No longer in this list. lease.pdf: No longer in this list. No file name: No longer in this list"
+        [
+          "invoice.pdf: No longer in this list",
+          "lease.pdf: No longer in this list",
+          "No file name: No longer in this list",
+          "No file name: No longer in this list"
+        ].join(". ")
       )
     );
   }
@@ -547,7 +554,7 @@ ViewChange.test(
 );
 
 export const ViewChangeDuringLookup = meta.story({
-  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(INVOICE_COMPLETED) }),
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
   render: () => (
     <SteppedPage steps={[{ jobs: [INVOICE_PENDING] }, { jobs: [] }, { jobs: [], viewKey: "/jobs?status=failed" }]} />
   )
@@ -590,6 +597,129 @@ FailedLoad.test(
 
     await waitFor(() => expect(region).toHaveTextContent("invoice.pdf: Completed"));
     await expect(lookupSpy).toHaveBeenCalledOnce();
+  }
+);
+
+/** The invoice is pushed off the page and comes back, while the lookup of its departure is still unanswered. */
+const PUSHED_OFF_AND_BACK: Array<Step> = [
+  { jobs: [INVOICE_PENDING, LEASE_PENDING] },
+  { jobs: [LEASE_PENDING] },
+  { jobs: [INVOICE_PENDING, LEASE_PENDING] }
+];
+
+/**
+ * Lets the held lookups answer and gives their announcements time to show up. The window is fixed because a correct
+ * refresher may say nothing here, and a second, wrong announcement may come after the first.
+ */
+async function answerHeldLookups() {
+  await waitFor(() => expect(lookupSpy).toHaveBeenCalled());
+  releaseHeldLookup();
+  await waitPastInterval();
+}
+
+export const JobLeftTwiceDuringLookup = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
+  render: () => <SteppedPage steps={[...PUSHED_OFF_AND_BACK, { jobs: [LEASE_PENDING] }]} />
+});
+
+JobLeftTwiceDuringLookup.test(
+  "Announces once a job that left, came back and left again before its lookup answered (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await userEvent.click(button);
+
+    await answerHeldLookups();
+
+    await expect(occurrences(canvas.getByRole("status"), "invoice.pdf: Completed")).toBe(1);
+  }
+);
+
+export const JobBackBeforeListShowsNewStatus = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
+  render: () => <SteppedPage steps={[...PUSHED_OFF_AND_BACK, { jobs: [INVOICE_COMPLETED, LEASE_PENDING] }]} />
+});
+
+JobBackBeforeListShowsNewStatus.test(
+  "Announces once a status that the late lookup and then the list both report (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await answerHeldLookups();
+
+    await userEvent.click(button);
+
+    await expect(occurrences(canvas.getByRole("status"), "invoice.pdf: Completed")).toBe(1);
+  }
+);
+
+export const StaleLookupAfterChangeOnPage = meta.story({
+  beforeEach: ({ msw }) =>
+    answerLookups(msw, {
+      [INVOICE_PENDING.id]: heldLookup(foundAs(jobWith(1, "invoice.pdf", ExtractionStatus.enum.running)))
+    }),
+  render: () => <SteppedPage steps={[...PUSHED_OFF_AND_BACK, { jobs: [INVOICE_COMPLETED, LEASE_PENDING] }]} />
+});
+
+StaleLookupAfterChangeOnPage.test(
+  "Says nothing of an older status after the list showed a newer one (AC22)",
+  async ({ canvas, userEvent }) => {
+    const region = canvas.getByRole("status");
+    const button = canvas.getByRole("button", { name: "Next render" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await expect(region.textContent).toBe("invoice.pdf: Completed");
+
+    await answerHeldLookups();
+
+    await expect(region.textContent).toBe("invoice.pdf: Completed");
+  }
+);
+
+export const JobBackBeforeFailedLookup = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(failedWith(502)) }),
+  render: () => <SteppedPage steps={PUSHED_OFF_AND_BACK} />
+});
+
+JobBackBeforeFailedLookup.test(
+  "Does not say a job left the list when it is back before its lookup failed (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    await userEvent.click(button);
+    await userEvent.click(button);
+
+    await answerHeldLookups();
+
+    await expect(canvas.getByRole("status")).not.toHaveTextContent("No longer in this list");
+  }
+);
+
+export const BackToViewAfterFailedOne = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, {}),
+  render: () => (
+    <SteppedPage
+      steps={[
+        { jobs: [INVOICE_PENDING, LEASE_PENDING] },
+        { isLoadFailed: true, jobs: [], viewKey: "/jobs?page=2" },
+        { jobs: [INVOICE_COMPLETED, LEASE_PENDING] }
+      ]}
+    />
+  )
+});
+
+/** Stricter reading of "silent when the user changed filter, sort or page": the failed view was such a change. */
+BackToViewAfterFailedOne.test(
+  "Announces nothing when the user comes back from another page that failed to load (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+
+    await userEvent.click(button);
+    await userEvent.click(button);
+
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
   }
 );
 

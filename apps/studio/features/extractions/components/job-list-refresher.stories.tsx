@@ -607,12 +607,16 @@ const PUSHED_OFF_AND_BACK: Array<Step> = [
   { jobs: [INVOICE_PENDING, LEASE_PENDING] }
 ];
 
+/** Waits for the lookup to be sent, before a later render gives a refresher a reason to abort it. */
+function waitForLookup() {
+  return waitFor(() => expect(lookupSpy).toHaveBeenCalled());
+}
+
 /**
  * Lets the held lookups answer and gives their announcements time to show up. The window is fixed because a correct
  * refresher may say nothing here, and a second, wrong announcement may come after the first.
  */
 async function answerHeldLookups() {
-  await waitFor(() => expect(lookupSpy).toHaveBeenCalled());
   releaseHeldLookup();
   await waitPastInterval();
 }
@@ -627,6 +631,7 @@ JobLeftTwiceDuringLookup.test(
   async ({ canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Next render" });
     await userEvent.click(button);
+    await waitForLookup();
     await userEvent.click(button);
     await userEvent.click(button);
 
@@ -646,6 +651,7 @@ JobBackBeforeListShowsNewStatus.test(
   async ({ canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Next render" });
     await userEvent.click(button);
+    await waitForLookup();
     await userEvent.click(button);
     await answerHeldLookups();
 
@@ -669,6 +675,7 @@ StaleLookupAfterChangeOnPage.test(
     const region = canvas.getByRole("status");
     const button = canvas.getByRole("button", { name: "Next render" });
     await userEvent.click(button);
+    await waitForLookup();
     await userEvent.click(button);
     await userEvent.click(button);
     await expect(region.textContent).toBe("invoice.pdf: Completed");
@@ -689,11 +696,44 @@ JobBackBeforeFailedLookup.test(
   async ({ canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Next render" });
     await userEvent.click(button);
+    await waitForLookup();
     await userEvent.click(button);
 
     await answerHeldLookups();
 
     await expect(canvas.getByRole("status")).not.toHaveTextContent("No longer in this list");
+  }
+);
+
+/** The button mounts a new refresher in place of the one on screen, as leaving the Jobs page and coming back does. */
+function RemountedPage() {
+  const [visit, setVisit] = React.useState(0);
+
+  return (
+    <>
+      <button onClick={() => setVisit((current) => current + 1)} type="button">
+        Visit again
+      </button>
+      <SteppedPage key={visit} steps={[{ jobs: [INVOICE_PENDING] }, { jobs: [] }]} />
+    </>
+  );
+}
+
+export const LeftPageDuringLookup = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: heldLookup(foundAs(INVOICE_COMPLETED)) }),
+  render: () => <RemountedPage />
+});
+
+LeftPageDuringLookup.test(
+  "Says nothing on the next visit about a lookup sent before the page was left (AC22)",
+  async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Next render" }));
+    await waitForLookup();
+    await userEvent.click(canvas.getByRole("button", { name: "Visit again" }));
+
+    await answerHeldLookups();
+
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
   }
 );
 

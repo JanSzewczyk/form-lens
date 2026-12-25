@@ -17,7 +17,10 @@ type JobFiltersProps = {
 export function JobFilters({ params, forms }: JobFiltersProps) {
   const { status, templateId, sort, order } = params;
   const hasFilters = status.length > 0 || templateId !== null;
-  /** A form past the first page of forms, or a deleted one, still filters the list, so the select must show it. */
+  /**
+   * The page adds a form it looked up to `forms`. One it could not check (the forms or the lookup failed) still filters
+   * the list, so the select must show it.
+   */
   const isUnlistedForm = templateId !== null && !forms.some((form) => form.id === templateId);
   /**
    * One keyed list, so the selected `<option>` stays in the DOM when the forms come and go (a failed refresh has none):

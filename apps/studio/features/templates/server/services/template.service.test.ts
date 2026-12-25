@@ -10,7 +10,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
-import { getTemplate, listFormOptions, listTemplates } from "./template.service";
+import { getFormOption, getTemplate, listFormOptions, listTemplates } from "./template.service";
 
 const ID = "6f1c1b5e-0f0e-4b1e-9d36-3f0d8f9c2a10";
 
@@ -183,6 +183,37 @@ describe("listFormOptions", () => {
 
     expect(options).toBeNull();
     expect(error).toMatchObject({ failure: ApiFailure.HTTP, status: 503 });
+  });
+});
+
+describe("getFormOption", () => {
+  test("returns only the id and the name of the form, with a 3 s timeout", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    server.use(getGetTemplateMockHandler(onlyFor(ID, getTemplateResponseMock({ id: ID, name: "Receipt" }))));
+
+    await expect(getFormOption(ID)).resolves.toEqual([null, { id: ID, name: "Receipt" }]);
+    expect(timeout).toHaveBeenCalledWith(3000);
+  });
+
+  test.each([
+    [404, true],
+    [503, false]
+  ])("returns a %i as an HTTP error, not found: %s", async (status, isNotFound) => {
+    server.use(http.get(apiUrl(`/v1/templates/${ID}`), () => problem(status)));
+
+    const [error, option] = await getFormOption(ID);
+
+    expect(option).toBeNull();
+    expect(error).toMatchObject({ failure: ApiFailure.HTTP, isNotFound, status });
+  });
+
+  test("answers an id that is not a UUID as not found without sending it to the API", async () => {
+    const sent = recordApiRequests();
+
+    const [error] = await getFormOption("../extractions");
+
+    expect(error).toMatchObject({ failure: ApiFailure.REFUSED, isNotFound: true });
+    expect(sent).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { JobList } from "~/features/extractions/components/job-list";
 import { JobListRefresher } from "~/features/extractions/components/job-list-refresher";
 import { log, resetLog } from "~/tests/unit/mock-logger";
-import { apiUrl, http, problem, server } from "~/tests/unit/msw/server";
+import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
 vi.mock("~/lib/logger", async () => (await import("~/tests/unit/mock-logger")).loggerModule);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -24,7 +24,23 @@ const UNKNOWN_FORM_ID = "9b1d2c3e-4f5a-4b6c-8d7e-1a2b3c4d5e6f";
 /** The queries the page sent to the list of extractions. */
 const jobQueries: Array<URLSearchParams> = [];
 
+/** The paths of the single-form lookups the page sent. */
+const formLookups: Array<string> = [];
+
+/** Answers the lookup of one form; without a `name` the API knows no such form. */
+function givenFormLookup(answer: { id?: string; name?: string; status?: number } = {}) {
+  const { id, name, status = 404 } = answer;
+  server.use(
+    http.get(apiUrl("/v1/templates/:id"), ({ request }) => {
+      formLookups.push(new URL(request.url).pathname);
+      return name ? HttpResponse.json(getTemplateResponseMock({ id, name })) : problem(status);
+    })
+  );
+}
+
+/** One listed form; any other one does not exist. */
 function givenForms() {
+  givenFormLookup();
   server.use(
     getListTemplatesMockHandler(
       getListTemplatesResponseMock({
@@ -65,6 +81,7 @@ function rowsOf(html: string) {
 beforeEach(() => {
   resetLog();
   jobQueries.length = 0;
+  formLookups.length = 0;
 });
 
 describe("JobsPage rows", () => {
@@ -148,6 +165,78 @@ describe("JobsPage URL", () => {
     expect(jobQueries[0]?.has("template_id")).toBe(false);
     expect(html).not.toContain(UNKNOWN_FORM_ID);
     expect(html).not.toContain("Selected form");
+    expect(formLookups).toHaveLength(1);
+  });
+});
+
+describe("JobsPage form outside the options", () => {
+  test("filters by a form that exists and shows its name in the select", async () => {
+    givenForms();
+    givenFormLookup({ id: UNKNOWN_FORM_ID, name: "Newest form" });
+    givenJobs([]);
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID });
+
+    expect(jobQueries[0]?.get("template_id")).toBe(UNKNOWN_FORM_ID);
+    expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Newest form</option>`);
+    expect(html).toContain(">Purchase order</option>");
+    expect(html).not.toContain("Selected form");
+  });
+
+  test("filters by the id the API returns for an upper-case one", async () => {
+    givenForms();
+    givenFormLookup({ id: UNKNOWN_FORM_ID, name: "Newest form" });
+    givenJobs([]);
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID.toUpperCase() });
+
+    expect(jobQueries[0]?.get("template_id")).toBe(UNKNOWN_FORM_ID);
+    expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Newest form</option>`);
+  });
+
+  test("offers a listed form once when the URL has its id in upper case", async () => {
+    givenForms();
+    givenFormLookup(KNOWN_FORM);
+    givenJobs([]);
+
+    const html = await renderHtml({ form: KNOWN_FORM.id.toUpperCase() });
+
+    expect(jobQueries[0]?.get("template_id")).toBe(KNOWN_FORM.id);
+    expect(html.match(/>Purchase order<\/option>/g)).toHaveLength(1);
+  });
+
+  test.each([[500], [503]])("keeps the filter and warns when the lookup answers %i", async (status) => {
+    givenForms();
+    givenFormLookup({ status });
+    givenJobs([]);
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID });
+
+    expect(jobQueries[0]?.get("template_id")).toBe(UNKNOWN_FORM_ID);
+    expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Selected form</option>`);
+    expect(log.withMetadata).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: status, templateId: UNKNOWN_FORM_ID })
+    );
+    expect(log.warn).toHaveBeenCalledExactlyOnceWith("Failed to load the selected form");
+  });
+
+  test("looks up no form that is among the options", async () => {
+    givenForms();
+    givenJobs([]);
+
+    await renderHtml({ form: KNOWN_FORM.id });
+
+    expect(formLookups).toEqual([]);
+  });
+
+  test("looks up no form when the options cannot be listed", async () => {
+    givenFormLookup();
+    server.use(http.get(apiUrl("/v1/templates"), () => problem(500)));
+    givenJobs([]);
+
+    await renderHtml({ form: UNKNOWN_FORM_ID });
+
+    expect(formLookups).toEqual([]);
   });
 });
 

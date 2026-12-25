@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 0 # the base commit of the change must be in the clone
           persist-credentials: false
       - name: Set up Node 🟢
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -88,7 +88,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up uv 🐍
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/api
@@ -111,7 +111,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up uv 🐍
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/api
@@ -120,7 +120,7 @@ jobs:
       - name: Audit Python dependencies 🔒
         run: make audit
       - name: Set up Node 🟢
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -142,7 +142,7 @@ jobs:
           fetch-depth: 0 # api-breaking reads origin/main:openapi.json
           persist-credentials: false
       - name: Set up uv 🐍
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/api
@@ -214,7 +214,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node 🟢
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -299,7 +299,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up uv 🐍
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/api

@@ -1,5 +1,5 @@
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import {
   fieldValuesBuilder,
@@ -36,7 +36,7 @@ const stored: Pick<TemplateResponse, "description" | "fields" | "name"> = {
 };
 
 describe("toTemplateBody", () => {
-  it("maps the Invoice form with one text field to the API body (AC12)", () => {
+  test("maps the Invoice form with one text field to the API body (AC12)", () => {
     expect(toTemplateBody(templateFormValuesBuilder.one())).toEqual({
       description: "",
       fields: [
@@ -55,7 +55,7 @@ describe("toTemplateBody", () => {
     });
   });
 
-  it("keeps the range of a number, the pattern of a text and the values of a choice", () => {
+  test("keeps the range of a number, the pattern of a text and the values of a choice", () => {
     const body = toTemplateBody(toFormValues(stored));
 
     expect(body.fields[0]).toMatchObject({ pattern: "^INV-", required: true });
@@ -63,7 +63,7 @@ describe("toTemplateBody", () => {
     expect(body.fields[2]).toMatchObject({ allowed_values: ["paid", "open"] });
   });
 
-  it("drops what the type does not take", () => {
+  test("drops what the type does not take", () => {
     const body = toTemplateBody(
       templateFormValuesBuilder.one({
         overrides: {
@@ -81,7 +81,7 @@ describe("toTemplateBody", () => {
 });
 
 describe("toFormValues", () => {
-  it("fills every property of an edited template (AC17)", () => {
+  test("fills every property of an edited template (AC17)", () => {
     const values = toFormValues(stored);
 
     expect(values.name).toBe("Invoice");
@@ -93,11 +93,11 @@ describe("toFormValues", () => {
 });
 
 describe("buildResponsePreview", () => {
-  it("is an empty object while there are no fields", () => {
+  test("is an empty object while there are no fields", () => {
     expect(buildResponsePreview(emptyTemplateFormValues().fields)).toBe("{ }");
   });
 
-  it("lists the keys in the order of the fields with their types (AC16)", () => {
+  test("lists the keys in the order of the fields with their types (AC16)", () => {
     const fields = [
       fieldValuesBuilder.one({ overrides: { key: "total", type: "number" } }),
       fieldValuesBuilder.one({ overrides: { key: "issued_on", type: "date" } })
@@ -107,7 +107,7 @@ describe("buildResponsePreview", () => {
     expect(buildResponsePreview([...fields].reverse())).toBe('{\n  "issued_on": "date",\n  "total": "number"\n}');
   });
 
-  it("skips a field whose key is not typed yet", () => {
+  test("skips a field whose key is not typed yet", () => {
     expect(
       buildResponsePreview([
         fieldValuesBuilder.one({ overrides: { key: "" } }),
@@ -118,7 +118,7 @@ describe("buildResponsePreview", () => {
 });
 
 describe("toTemplateBody and toFormValues, the edges", () => {
-  it("keeps a bound of zero and a negative bound, which are not 'no bound'", () => {
+  test("keeps a bound of zero and a negative bound, which are not 'no bound'", () => {
     const body = toTemplateBody(
       templateFormValuesBuilder.one({
         overrides: {
@@ -132,7 +132,7 @@ describe("toTemplateBody and toFormValues, the edges", () => {
     expect(body.fields[0]).toMatchObject({ maximum: 0, minimum: -5 });
   });
 
-  it("shows a stored bound of zero as 0, not as an empty box (AC17)", () => {
+  test("shows a stored bound of zero as 0, not as an empty box (AC17)", () => {
     const values = toFormValues({
       description: "",
       fields: [{ maximum: 0, minimum: 0, name: "balance", type: "number" }],
@@ -142,13 +142,13 @@ describe("toTemplateBody and toFormValues, the edges", () => {
     expect(values.fields[0]).toMatchObject({ maximum: "0", minimum: "0" });
   });
 
-  it("gives a field the API sent without optional properties an empty, usable row", () => {
+  test("gives a field the API sent without optional properties an empty, usable row", () => {
     const values = toFormValues({ description: "", fields: [{ name: "flag", type: "boolean" }], name: "Flags" });
 
     expect(values.fields[0]).toEqual(fieldValuesBuilder.one({ overrides: { key: "flag", type: "boolean" } }));
   });
 
-  it("loses nothing on the way out and back in for every type (AC17, AC18)", () => {
+  test("loses nothing on the way out and back in for every type (AC17, AC18)", () => {
     const values = templateFormValuesBuilder.one({
       overrides: {
         description: "All six types",
@@ -168,7 +168,7 @@ describe("toTemplateBody and toFormValues, the edges", () => {
     expect(toFormValues({ description: "", ...toTemplateBody(values) })).toEqual(values);
   });
 
-  it("sends a pattern with no spaces cut off the ends of it as typed by the user", () => {
+  test("sends a pattern with no spaces cut off the ends of it as typed by the user", () => {
     const body = toTemplateBody(
       templateFormValuesBuilder.one({
         overrides: { fields: [fieldValuesBuilder.one({ overrides: { key: "code", pattern: " ^A B$ " } })] }
@@ -181,7 +181,7 @@ describe("toTemplateBody and toFormValues, the edges", () => {
 });
 
 describe("buildResponsePreview, after the rows were changed (AC16)", () => {
-  it("follows the order of the rows for every type", () => {
+  test("follows the order of the rows for every type", () => {
     const fields = [
       fieldValuesBuilder.one({ overrides: { key: "a", type: "boolean" } }),
       fieldValuesBuilder.one({ overrides: { key: "b", type: "choice" } }),
@@ -194,7 +194,7 @@ describe("buildResponsePreview, after the rows were changed (AC16)", () => {
     );
   });
 
-  it("is valid JSON whose key order is the order of the rows", () => {
+  test("is valid JSON whose key order is the order of the rows", () => {
     const preview = buildResponsePreview([
       fieldValuesBuilder.one({ overrides: { key: "z" } }),
       fieldValuesBuilder.one({ overrides: { key: "a", type: "date" } })

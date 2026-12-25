@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const fallback = vi.hoisted(() => vi.fn((_props: { onRetry(): void }) => null));
 
@@ -20,15 +20,18 @@ describe("error boundaries", () => {
     fallback.mockClear();
   });
 
-  it.each(boundaries)("%s retries with retry, which fetches the segment again, never with reset", (_name, Boundary) => {
-    const retry = vi.fn();
-    const reset = vi.fn();
-    const props = { error: new Error("down"), reset, retry };
+  test.each(boundaries)(
+    "%s retries with retry, which fetches the segment again, never with reset",
+    (_name, Boundary) => {
+      const retry = vi.fn();
+      const reset = vi.fn();
+      const props = { error: new Error("down"), reset, retry };
 
-    renderToStaticMarkup(<Boundary {...props} />);
-    fallback.mock.calls[0]?.[0].onRetry();
+      renderToStaticMarkup(<Boundary {...props} />);
+      fallback.mock.calls[0]?.[0].onRetry();
 
-    expect(retry).toHaveBeenCalledOnce();
-    expect(reset).not.toHaveBeenCalled();
-  });
+      expect(retry).toHaveBeenCalledOnce();
+      expect(reset).not.toHaveBeenCalled();
+    }
+  );
 });

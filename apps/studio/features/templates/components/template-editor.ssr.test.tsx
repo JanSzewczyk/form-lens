@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
 import {
@@ -35,7 +35,7 @@ function identityAttributes(html: string): Array<string> {
 }
 
 describe("TemplateEditor server render (no hydration mismatch)", () => {
-  it("renders the same ids on every request, in the whole page and not only on the rows", () => {
+  test("renders the same ids on every request, in the whole page and not only on the rows", () => {
     const first = identityAttributes(renderEditor());
     const second = identityAttributes(renderEditor());
 
@@ -43,11 +43,11 @@ describe("TemplateEditor server render (no hydration mismatch)", () => {
     expect(second).toEqual(first);
   });
 
-  it("holds no random id of the drag-and-drop library", () => {
+  test("holds no random id of the drag-and-drop library", () => {
     expect(renderEditor()).not.toContain("DndDescribedBy");
   });
 
-  it("gives every element a describedby that points at an element of the page", () => {
+  test("gives every element a describedby that points at an element of the page", () => {
     const html = renderEditor();
     const ids = new Set([...html.matchAll(/ id="([^"]*)"/g)].map(([, id]) => id));
     const referenced = [...html.matchAll(/ aria-describedby="([^"]*)"/g)].flatMap(([, value]) =>
@@ -60,7 +60,7 @@ describe("TemplateEditor server render (no hydration mismatch)", () => {
     }
   });
 
-  it("names the drag handle of every row", () => {
+  test("names the drag handle of every row", () => {
     const html = renderEditor();
 
     for (const number of [1, 2, 3]) {
@@ -68,7 +68,7 @@ describe("TemplateEditor server render (no hydration mismatch)", () => {
     }
   });
 
-  it("gives each row its own id", () => {
+  test("gives each row its own id", () => {
     const rowIds = [...renderEditor().matchAll(/data-slot="sortable-item"[^>]*data-value="([^"]*)"/g)].map(
       ([, value]) => value
     );

@@ -1,5 +1,5 @@
 import { getGetReadinessResponseMock } from "@form-lens/api-client/mocks/health";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ApiHealthStatus } from "~/lib/api-health-types";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
@@ -18,7 +18,7 @@ describe("GET /api/formlens-status", () => {
     resetLog();
   });
 
-  it("answers the connected state with the API host and no-store (AC3)", async () => {
+  test("answers the connected state with the API host and no-store (AC3)", async () => {
     apiReadinessIs(() => HttpResponse.json(getGetReadinessResponseMock()));
 
     const response = await GET();
@@ -31,7 +31,7 @@ describe("GET /api/formlens-status", () => {
     });
   });
 
-  it("answers the unavailable state with 200, so the poller can tell it from a Studio failure (AC3)", async () => {
+  test("answers the unavailable state with 200, so the poller can tell it from a Studio failure (AC3)", async () => {
     apiReadinessIs(() => problem(503, { title: "Not ready" }));
 
     const response = await GET();
@@ -41,7 +41,7 @@ describe("GET /api/formlens-status", () => {
     await expect(response.json()).resolves.toEqual({ host: "api.internal:8000", status: ApiHealthStatus.unavailable });
   });
 
-  it("answers unavailable, not an error, when the API is down", async () => {
+  test("answers unavailable, not an error, when the API is down", async () => {
     apiReadinessIs(() => HttpResponse.error());
 
     const response = await GET();
@@ -50,7 +50,7 @@ describe("GET /api/formlens-status", () => {
     await expect(response.json()).resolves.toEqual({ host: "api.internal:8000", status: ApiHealthStatus.unavailable });
   });
 
-  it("never exposes the full API URL, only its host", async () => {
+  test("never exposes the full API URL, only its host", async () => {
     apiReadinessIs(() => HttpResponse.json(getGetReadinessResponseMock()));
 
     const text = await (await GET()).text();

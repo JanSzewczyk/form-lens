@@ -1,7 +1,7 @@
 import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { type JobListParams, parseJobListParams } from "~/features/extractions/utils/job-list-params";
 
@@ -31,7 +31,7 @@ function render(result: Result, params: Partial<JobListParams> = {}) {
 }
 
 describe("JobList", () => {
-  it("shows an error with a retry of the same URL and keeps the filters and sort (AC17)", () => {
+  test("shows an error with a retry of the same URL and keeps the filters and sort (AC17)", () => {
     const html = render([FAILURE, null], { order: "asc", page: 2, sort: "filename", status: ["failed"] });
 
     expect(html).toContain('role="alert"');
@@ -43,7 +43,7 @@ describe("JobList", () => {
     expect(html).not.toContain("<table");
   });
 
-  it("keeps the form filter in the error state when the forms could not be listed either (AC17)", () => {
+  test("keeps the form filter in the error state when the forms could not be listed either (AC17)", () => {
     const templateId = "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11";
 
     const html = render([FAILURE, null], { templateId });
@@ -52,7 +52,7 @@ describe("JobList", () => {
     expect(html).toContain(`<option value="${templateId}" selected="">`);
   });
 
-  it.each<[string, Result]>([
+  test.each<[string, Result]>([
     ["error", [FAILURE, null]],
     ["no match", page(0, 0)],
     ["past the end", page(0, 30)],
@@ -69,7 +69,7 @@ describe("JobList", () => {
     expect(html).toContain(">Purchase order</option>");
   });
 
-  it("keeps the active filters in the no-match form and clears both of them (AC16)", () => {
+  test("keeps the active filters in the no-match form and clears both of them (AC16)", () => {
     const html = render(page(0, 0), {
       sort: "filename",
       status: ["failed"],
@@ -80,7 +80,7 @@ describe("JobList", () => {
     expect(html).toMatch(/href="\/jobs\?sort=filename"[^>]*>Show all jobs/);
   });
 
-  it("shows the empty state with a way to upload when there are no jobs (AC16)", () => {
+  test("shows the empty state with a way to upload when there are no jobs (AC16)", () => {
     const html = render(page(0, 0));
 
     expect(html).toContain("No jobs yet");
@@ -88,11 +88,11 @@ describe("JobList", () => {
     expect(html).not.toContain("<form");
   });
 
-  it("shows the empty state, not a page past the end, for no jobs on page 3 (AC16)", () => {
+  test("shows the empty state, not a page past the end, for no jobs on page 3 (AC16)", () => {
     expect(render(page(0, 0), { page: 3 })).toContain("No jobs yet");
   });
 
-  it.each<[string, Partial<JobListParams>]>([
+  test.each<[string, Partial<JobListParams>]>([
     ["a status", { status: ["failed"] }],
     ["a form", { templateId: "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11" }]
   ])("says nothing matches %s filter and offers to clear it (AC16)", (_name, params) => {
@@ -103,7 +103,7 @@ describe("JobList", () => {
     expect(html).not.toContain("No jobs yet");
   });
 
-  it("offers a way back from a page past the end, keeping the filters", () => {
+  test("offers a way back from a page past the end, keeping the filters", () => {
     const html = render(page(0, 30), { page: 9, status: ["failed"] });
 
     expect(html).toContain("There are no jobs on this page");
@@ -111,7 +111,7 @@ describe("JobList", () => {
     expect(html).not.toContain('aria-label="Pages"');
   });
 
-  it("shows the table with the position of the page (AC1, AC3)", () => {
+  test("shows the table with the position of the page (AC1, AC3)", () => {
     const html = render(page(2, 22), { page: 2 });
 
     expect(html).toContain('href="/jobs/job-0"');

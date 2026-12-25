@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { type JobListParams, parseJobListParams } from "~/features/extractions/utils/job-list-params";
 
@@ -19,7 +19,7 @@ function isDisabled(html: string, label: "Previous" | "Next"): boolean {
 }
 
 describe("JobPager", () => {
-  it("disables previous on the first page and links next to page 2 (AC3, AC4)", () => {
+  test("disables previous on the first page and links next to page 2 (AC3, AC4)", () => {
     const html = render(45);
 
     expect(isDisabled(html, "Previous")).toBe(true);
@@ -28,14 +28,14 @@ describe("JobPager", () => {
     expect(html).toContain("Page 1 of 3 · 45 jobs");
   });
 
-  it("disables next on the last page and keeps filters and sort in the previous link (AC3, AC4)", () => {
+  test("disables next on the last page and keeps filters and sort in the previous link (AC3, AC4)", () => {
     const html = render(45, { order: "asc", page: 3, sort: "filename", status: ["failed"] });
 
     expect(isDisabled(html, "Next")).toBe(true);
     expect(hrefOf(html, "prev")).toBe("/jobs?status=failed&sort=filename&order=asc&page=2");
   });
 
-  it("links both neighbours of a middle page with the filters and the sort (AC3, AC4)", () => {
+  test("links both neighbours of a middle page with the filters and the sort (AC3, AC4)", () => {
     const html = render(60, {
       order: "asc",
       page: 2,
@@ -50,7 +50,7 @@ describe("JobPager", () => {
     expect(html).toContain("Page 2 of 3 · 60 jobs");
   });
 
-  it.each([
+  test.each([
     [20, 1],
     [21, 2],
     [40, 2]
@@ -58,11 +58,11 @@ describe("JobPager", () => {
     expect(render(total)).toContain(`of ${pages} ·`);
   });
 
-  it("ends at page 2 for exactly 40 jobs (AC4)", () => {
+  test("ends at page 2 for exactly 40 jobs (AC4)", () => {
     expect(isDisabled(render(40, { page: 2 }), "Next")).toBe(true);
   });
 
-  it("disables both on a single page and counts one job in the singular (AC4)", () => {
+  test("disables both on a single page and counts one job in the singular (AC4)", () => {
     const html = render(1);
 
     expect(isDisabled(html, "Previous")).toBe(true);

@@ -1,6 +1,6 @@
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { type JobListParams, parseJobListParams } from "~/features/extractions/utils/job-list-params";
 
@@ -18,7 +18,7 @@ function tags(html: string, pattern: RegExp): Array<string> {
 }
 
 describe("JobFilters", () => {
-  it("is a GET form for /jobs that carries the sort and never the page (AC7)", () => {
+  test("is a GET form for /jobs that carries the sort and never the page (AC7)", () => {
     const html = render({ order: "asc", page: 3, sort: "filename" });
 
     expect(html).toContain('action="/jobs"');
@@ -28,7 +28,7 @@ describe("JobFilters", () => {
     expect(html).not.toContain('name="page"');
   });
 
-  it("offers every status and checks the ones in the URL", () => {
+  test("offers every status and checks the ones in the URL", () => {
     const html = render({ status: [ExtractionStatus.enum.failed] });
 
     const boxes = tags(html, /<input[^>]*name="status"[^>]*>/g);
@@ -36,20 +36,20 @@ describe("JobFilters", () => {
     expect(boxes.filter((box) => box.includes("checked"))).toEqual([expect.stringContaining('value="failed"')]);
   });
 
-  it("selects the form from the URL", () => {
+  test("selects the form from the URL", () => {
     const html = render({ templateId: FORMS[0]?.id ?? "" });
 
     expect(html).toContain(`<option value="${FORMS[0]?.id}" selected="">VAT invoice</option>`);
     expect(html).not.toContain("Selected form");
   });
 
-  it("keeps a form that is not listed as the selected option", () => {
+  test("keeps a form that is not listed as the selected option", () => {
     const html = render({ templateId: OTHER_ID });
 
     expect(html).toContain(`<option value="${OTHER_ID}" selected="">Selected form</option>`);
   });
 
-  it("clears only the filters, keeps the sort and returns to page 1 (AC7)", () => {
+  test("clears only the filters, keeps the sort and returns to page 1 (AC7)", () => {
     const html = render({
       order: "asc",
       page: 3,
@@ -61,7 +61,7 @@ describe("JobFilters", () => {
     expect(html).toContain('href="/jobs?sort=filename&amp;order=asc"');
   });
 
-  it("shows no clear link without filters", () => {
+  test("shows no clear link without filters", () => {
     expect(render({ sort: "filename" })).not.toContain("Clear filters");
   });
 });

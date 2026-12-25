@@ -6,7 +6,7 @@ import {
   getListTemplatesResponseMock
 } from "@form-lens/api-client/mocks/templates";
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
-import { describe, expect, test as it, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
 
@@ -27,14 +27,14 @@ function recordApiRequests(): Array<string> {
 }
 
 describe("getTemplate", () => {
-  it("returns the template of a 200", async () => {
+  test("returns the template of a 200", async () => {
     const template = getTemplateResponseMock({ id: ID });
     server.use(getGetTemplateMockHandler(onlyFor(ID, template)));
 
     await expect(getTemplate(ID)).resolves.toEqual([null, template]);
   });
 
-  it("returns a 404 as a not-found error (AC21)", async () => {
+  test("returns a 404 as a not-found error (AC21)", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => problem(404, { title: "Template not found" })));
 
     const [error, template] = await getTemplate("11111111-1111-4111-8111-111111111111");
@@ -43,7 +43,7 @@ describe("getTemplate", () => {
     expect(error).toMatchObject({ failure: ApiFailure.HTTP, isNotFound: true, status: 404 });
   });
 
-  it("returns a 422 for an id the API cannot read as a validation error (AC21)", async () => {
+  test("returns a 422 for an id the API cannot read as a validation error (AC21)", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => problem(422, { title: "Request validation failed" })));
 
     const [error] = await getTemplate("44444444-4444-4444-8444-444444444444");
@@ -51,7 +51,7 @@ describe("getTemplate", () => {
     expect(error).toMatchObject({ isValidation: true, status: 422 });
   });
 
-  it.each([
+  test.each([
     ["not-a-uuid"],
     ["../extractions"],
     ["..%2Fextractions"],
@@ -72,7 +72,7 @@ describe("getTemplate", () => {
     expect(sent).toEqual([]);
   });
 
-  it.each([
+  test.each([
     ["an upper-case UUID", ID.toUpperCase()],
     ["a UUIDv7 as the API creates it", "019a6f3e-8c2b-7d41-9a3e-5b2c1d0e4f6a"],
     ["an upper-case UUIDv7", "019A6F3E-8C2B-7D41-9A3E-5B2C1D0E4F6A"]
@@ -91,7 +91,7 @@ describe("getTemplate", () => {
     expect(paths).toEqual([`/v1/templates/${id}`]);
   });
 
-  it("returns the template of a 200 for an upper-case UUID", async () => {
+  test("returns the template of a 200 for an upper-case UUID", async () => {
     const id = ID.toUpperCase();
     const template = getTemplateResponseMock({ id, name: "VAT invoice" });
     server.use(getGetTemplateMockHandler(onlyFor(id, template)));
@@ -99,7 +99,7 @@ describe("getTemplate", () => {
     await expect(getTemplate(id)).resolves.toEqual([null, template]);
   });
 
-  it.each([
+  test.each([
     ["a body of another shape", () => HttpResponse.json({ id: ID, name: 7 })],
     ["a null body", () => HttpResponse.json(null)],
     ["a list", () => HttpResponse.json([getTemplateResponseMock({ id: ID })])],
@@ -129,7 +129,7 @@ describe("getTemplate", () => {
     expect(error?.failure).toBe(ApiFailure.CONTRACT);
   });
 
-  it.each([[500], [502], [503], [400], [401], [403]])(
+  test.each([[500], [502], [503], [400], [401], [403]])(
     "returns a %i as an HTTP error, not as not found",
     async (status) => {
       server.use(http.get(apiUrl(`/v1/templates/${ID}`), () => problem(status)));
@@ -140,7 +140,7 @@ describe("getTemplate", () => {
     }
   );
 
-  it("returns an unreachable API as a network error instead of throwing", async () => {
+  test("returns an unreachable API as a network error instead of throwing", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => HttpResponse.error()));
 
     const [error] = await getTemplate("33333333-3333-4333-8333-333333333333");
@@ -150,7 +150,7 @@ describe("getTemplate", () => {
 });
 
 describe("listFormOptions", () => {
-  it("returns only the id and the name of each form, in the API's order", async () => {
+  test("returns only the id and the name of each form, in the API's order", async () => {
     const templates = [getTemplateResponseMock({ name: "VAT invoice" }), getTemplateResponseMock({ name: "Receipt" })];
     server.use(getListTemplatesMockHandler(getListTemplatesResponseMock({ items: templates })));
 
@@ -160,7 +160,7 @@ describe("listFormOptions", () => {
     expect(options).toEqual(templates.map(({ id, name }) => ({ id, name })));
   });
 
-  it("asks for 100 forms, the most one request returns, with a 3 s timeout", async () => {
+  test("asks for 100 forms, the most one request returns, with a 3 s timeout", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     const queries: Array<URLSearchParams> = [];
     server.use(
@@ -176,7 +176,7 @@ describe("listFormOptions", () => {
     expect(timeout).toHaveBeenCalledWith(3000);
   });
 
-  it("returns a failed call as its error", async () => {
+  test("returns a failed call as its error", async () => {
     server.use(http.get(apiUrl("/v1/templates"), () => problem(503)));
 
     const [error, options] = await listFormOptions();
@@ -201,7 +201,7 @@ describe("listTemplates", () => {
     return queries;
   }
 
-  it("returns the page of a 200", async () => {
+  test("returns the page of a 200", async () => {
     const templates = Array.from({ length: 2 }, () => getTemplateResponseMock());
     answerWithPage({ items: templates, total: 41 });
 
@@ -211,7 +211,7 @@ describe("listTemplates", () => {
     expect(page).toMatchObject({ items: templates, total: 41 });
   });
 
-  it("forwards the search and asks for 12 forms from the start", async () => {
+  test("forwards the search and asks for 12 forms from the start", async () => {
     const queries = answerWithPage({ total: 0 });
 
     await listTemplates({ page: 1, search: "invoice" });
@@ -221,7 +221,7 @@ describe("listTemplates", () => {
     expect(queries[0]?.get("offset")).toBe("0");
   });
 
-  it("leaves the search out when it is empty", async () => {
+  test("leaves the search out when it is empty", async () => {
     const queries = answerWithPage({ total: 0 });
 
     await listTemplates(firstPage);
@@ -229,7 +229,7 @@ describe("listTemplates", () => {
     expect(queries[0]?.has("search")).toBe(false);
   });
 
-  it("sends no search for a whitespace-only one (the service does not rely on its caller to trim)", async () => {
+  test("sends no search for a whitespace-only one (the service does not rely on its caller to trim)", async () => {
     const queries = answerWithPage({ total: 0 });
 
     await listTemplates({ page: 1, search: "   " });
@@ -237,7 +237,7 @@ describe("listTemplates", () => {
     expect(queries[0]?.has("search")).toBe(false);
   });
 
-  it("maps page 3 to an offset of two pages", async () => {
+  test("maps page 3 to an offset of two pages", async () => {
     const queries = answerWithPage({ total: 30 });
 
     await listTemplates({ page: 3, search: "" });
@@ -245,7 +245,7 @@ describe("listTemplates", () => {
     expect(queries[0]?.get("offset")).toBe("24");
   });
 
-  it("returns a refusal as an HTTP error, even with an empty body", async () => {
+  test("returns a refusal as an HTTP error, even with an empty body", async () => {
     server.use(http.get(apiUrl("/v1/templates"), () => new HttpResponse(null, { status: 500 })));
 
     const [error] = await listTemplates(firstPage);
@@ -253,7 +253,7 @@ describe("listTemplates", () => {
     expect(error).toMatchObject({ failure: ApiFailure.HTTP, status: 500 });
   });
 
-  it("gives the request a 3 s timeout signal", async () => {
+  test("gives the request a 3 s timeout signal", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     answerWithPage({ total: 0 });
 
@@ -262,7 +262,7 @@ describe("listTemplates", () => {
     expect(timeout).toHaveBeenCalledWith(3000);
   });
 
-  it("returns a stalled API as a timeout once the timeout signal aborts", async () => {
+  test("returns a stalled API as a timeout once the timeout signal aborts", async () => {
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("timed out", "TimeoutError")));
     answerWithPage({ total: 0 });
 

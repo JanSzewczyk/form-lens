@@ -4,7 +4,7 @@ import { ExtractionSort } from "@form-lens/api-client/schemas/extraction-sort";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { SortOrder } from "@form-lens/api-client/schemas/sort-order";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { type JobListParams, parseJobListParams } from "~/features/extractions/utils/job-list-params";
 
@@ -41,7 +41,7 @@ function sortQuery(html: string, column: ExtractionSort): URLSearchParams {
 }
 
 describe("JobTable", () => {
-  it("shows one row per job with file name, form, status, submitted and finished, in the given order (AC1)", () => {
+  test("shows one row per job with file name, form, status, submitted and finished, in the given order (AC1)", () => {
     const html = render([buildJob(), buildJob({ filename: "lease.pdf", id: "b-2" })]);
 
     expect(html.match(/<tr[\s>]/g)).toHaveLength(3);
@@ -59,7 +59,7 @@ describe("JobTable", () => {
     expect(html.indexOf("invoice-march.pdf")).toBeLessThan(html.indexOf("lease.pdf"));
   });
 
-  it("puts each value of a job in its own row and column (AC1)", () => {
+  test("puts each value of a job in its own row and column (AC1)", () => {
     const html = render([
       buildJob(),
       buildJob({
@@ -81,7 +81,7 @@ describe("JobTable", () => {
     ]);
   });
 
-  it("marks Submitted as descending on the unsorted URL and links it to ascending (AC1, AC8)", () => {
+  test("marks Submitted as descending on the unsorted URL and links it to ascending (AC1, AC8)", () => {
     const html = render([buildJob()]);
 
     expect(headers(html)[ExtractionSort.options.indexOf("created_at")]).toContain('aria-sort="descending"');
@@ -89,7 +89,7 @@ describe("JobTable", () => {
     expect(sortQuery(html, "created_at").get("order")).toBe("asc");
   });
 
-  it("sorts ascending then descending when the header link is followed twice from page 3 (AC8, AC10)", () => {
+  test("sorts ascending then descending when the header link is followed twice from page 3 (AC8, AC10)", () => {
     function follow(query: URLSearchParams) {
       return parseJobListParams({
         order: query.get("order") ?? undefined,
@@ -107,7 +107,7 @@ describe("JobTable", () => {
     expect(second).toMatchObject({ order: "desc", page: 1, sort: "filename", status: ["failed"] });
   });
 
-  it("links the file name to the job and keeps the full name in a title (AC2)", () => {
+  test("links the file name to the job and keeps the full name in a title (AC2)", () => {
     const html = render([buildJob()]);
 
     const link = new RegExp(`<a[^>]*href="/jobs/${JOB_ID}"[^>]*>`).exec(html)?.[0] ?? "";
@@ -115,7 +115,7 @@ describe("JobTable", () => {
     expect(link).toContain("truncate");
   });
 
-  it("shows placeholders for a job with no file name and no finish time (AC19)", () => {
+  test("shows placeholders for a job with no file name and no finish time (AC19)", () => {
     const html = render([buildJob({ filename: null, finished_at: null })]);
 
     expect(html).toContain("No file name");
@@ -123,21 +123,24 @@ describe("JobTable", () => {
     expect(html).toContain(`href="/jobs/${JOB_ID}"`);
   });
 
-  it("treats an absent finish time like an empty one (AC19)", () => {
+  test("treats an absent finish time like an empty one (AC19)", () => {
     expect(render([buildJob({ finished_at: undefined })])).toContain("Not finished");
   });
 
-  it.each(ExtractionSort.options)("links the %s header to the ascending sort of that column first (AC8)", (column) => {
-    const html = render([buildJob()], {
-      order: SortOrder.enum.desc,
-      sort: column === "status" ? "filename" : "status"
-    });
+  test.each(ExtractionSort.options)(
+    "links the %s header to the ascending sort of that column first (AC8)",
+    (column) => {
+      const html = render([buildJob()], {
+        order: SortOrder.enum.desc,
+        sort: column === "status" ? "filename" : "status"
+      });
 
-    expect(sortQuery(html, column).get("sort") ?? "created_at").toBe(column);
-    expect(sortQuery(html, column).get("order")).toBe("asc");
-  });
+      expect(sortQuery(html, column).get("sort") ?? "created_at").toBe(column);
+      expect(sortQuery(html, column).get("order")).toBe("asc");
+    }
+  );
 
-  it("links an ascending header to the descending order and marks only that column (AC8)", () => {
+  test("links an ascending header to the descending order and marks only that column (AC8)", () => {
     const html = render([buildJob()], { order: SortOrder.enum.asc, sort: "filename" });
 
     expect(headers(html)[0]).toContain('aria-sort="ascending"');
@@ -146,14 +149,14 @@ describe("JobTable", () => {
     expect(sortQuery(html, "filename").has("order")).toBe(false);
   });
 
-  it("marks a descending column and links it back to ascending (AC8)", () => {
+  test("marks a descending column and links it back to ascending (AC8)", () => {
     const html = render([buildJob()], { order: SortOrder.enum.desc, sort: "filename" });
 
     expect(headers(html)[0]).toContain('aria-sort="descending"');
     expect(sortQuery(html, "filename").get("order")).toBe("asc");
   });
 
-  it("returns to page 1 when the sort changes, keeping the filters (AC10)", () => {
+  test("returns to page 1 when the sort changes, keeping the filters (AC10)", () => {
     const html = render([buildJob()], { page: 3, status: [ExtractionStatus.enum.failed] });
 
     const query = sortQuery(html, "filename");

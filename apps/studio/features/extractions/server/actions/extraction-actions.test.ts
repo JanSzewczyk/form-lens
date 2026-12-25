@@ -2,7 +2,7 @@ import { getGetExtractionMockHandler } from "@form-lens/api-client/mocks/extract
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { FailureReason } from "@form-lens/api-client/schemas/failure-reason";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { CancelFailureKind } from "~/features/extractions/types/extraction-action-result";
 import { resetLog } from "~/tests/unit/mock-logger";
@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 describe("submitExtraction", () => {
-  it("sends the file and template, then opens the status page named in Location (AC14)", async () => {
+  test("sends the file and template, then opens the status page named in Location (AC14)", async () => {
     const extraction = getExtractionResponseMock({
       id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f",
       template_id: TEMPLATE_ID
@@ -90,7 +90,7 @@ describe("submitExtraction", () => {
     expect((received[0]?.file as File).name).toBe("scan.pdf");
   });
 
-  it("opens the status page of the extraction the 202 body names, without reading Location", async () => {
+  test("opens the status page of the extraction the 202 body names, without reading Location", async () => {
     const extraction = getExtractionResponseMock({ id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" });
     apiAnswers(() =>
       HttpResponse.json(extraction, { headers: { Location: `/v1/templates/${TEMPLATE_ID}` }, status: 202 })
@@ -101,7 +101,7 @@ describe("submitExtraction", () => {
     );
   });
 
-  it("opens the status page when Location is an absolute URL (AC14)", async () => {
+  test("opens the status page when Location is an absolute URL (AC14)", async () => {
     const extraction = getExtractionResponseMock({ id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" });
     apiAnswers(() =>
       HttpResponse.json(extraction, {
@@ -115,7 +115,7 @@ describe("submitExtraction", () => {
     );
   });
 
-  it("opens the status page when Location carries a query string (AC14)", async () => {
+  test("opens the status page when Location carries a query string (AC14)", async () => {
     const extraction = getExtractionResponseMock({ id: "7a0e5f8c-1d2b-4c3a-9e8f-0a1b2c3d4e5f" });
     apiAnswers(() =>
       HttpResponse.json(extraction, {
@@ -129,7 +129,7 @@ describe("submitExtraction", () => {
     );
   });
 
-  it("does not pass a 500's internal detail to the user (AC18)", async () => {
+  test("does not pass a 500's internal detail to the user (AC18)", async () => {
     apiAnswers(() => problem(500, { detail: "sqlite3.OperationalError: database is locked" }));
 
     const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf()));
@@ -138,7 +138,7 @@ describe("submitExtraction", () => {
     expect(result.error).not.toContain("sqlite3");
   });
 
-  it("shows the API's refusal of the file at the drop zone (AC15)", async () => {
+  test("shows the API's refusal of the file at the drop zone (AC15)", async () => {
     apiAnswers(() => problem(400, { detail: "The file is empty." }));
 
     await expect(submitExtraction(TEMPLATE_ID, null, formWith(pdf()))).resolves.toEqual({
@@ -148,7 +148,7 @@ describe("submitExtraction", () => {
     });
   });
 
-  it("says the form is gone when the API cannot find the template (AC16)", async () => {
+  test("says the form is gone when the API cannot find the template (AC16)", async () => {
     apiAnswers(() => problem(404, { detail: "Template not found" }));
 
     const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf()));
@@ -156,7 +156,7 @@ describe("submitExtraction", () => {
     expect(result.kind).toBe("form-gone");
   });
 
-  it("asks to try again in the seconds of Retry-After when the queue is full (AC17)", async () => {
+  test("asks to try again in the seconds of Retry-After when the queue is full (AC17)", async () => {
     apiAnswers(() =>
       HttpResponse.json({ status: 503, title: "Busy" }, { headers: { "Retry-After": "45" }, status: 503 })
     );
@@ -170,7 +170,7 @@ describe("submitExtraction", () => {
     });
   });
 
-  it("gives a generic error when the API does not answer (AC18)", async () => {
+  test("gives a generic error when the API does not answer (AC18)", async () => {
     server.use(http.post(apiUrl(EXTRACTIONS), () => HttpResponse.error()));
 
     const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf()));
@@ -182,7 +182,7 @@ describe("submitExtraction", () => {
     });
   });
 
-  it("refuses a file type the API does not read without calling it (AC11)", async () => {
+  test("refuses a file type the API does not read without calling it (AC11)", async () => {
     const received = apiAnswers(() => new HttpResponse(null, { status: 500 }));
     const docx = new File(["x"], "letter.docx", { type: "application/msword" });
 
@@ -196,7 +196,7 @@ describe("submitExtraction", () => {
     expect(received).toHaveLength(0);
   });
 
-  it("refuses a file over the build-time limit without calling the API, though the runtime value is higher (AC12)", async () => {
+  test("refuses a file over the build-time limit without calling the API, though the runtime value is higher (AC12)", async () => {
     const received = apiAnswers(() => new HttpResponse(null, { status: 500 }));
 
     const result = await submitExtraction(TEMPLATE_ID, null, formWith(pdf("big.pdf", 2 * MB + 1)));
@@ -205,13 +205,13 @@ describe("submitExtraction", () => {
     expect(received).toHaveLength(0);
   });
 
-  it("refuses a submit without a file", async () => {
+  test("refuses a submit without a file", async () => {
     const result = await submitExtraction(TEMPLATE_ID, null, formWith("not a file"));
 
     expect(result).toEqual({ error: "Choose a file to analyse.", kind: "file", success: false });
   });
 
-  it("treats a template id that is not a UUID as a form that is gone, without calling the API", async () => {
+  test("treats a template id that is not a UUID as a form that is gone, without calling the API", async () => {
     const received = apiAnswers(() => new HttpResponse(null, { status: 500 }));
 
     const result = await submitExtraction("../templates", null, formWith(pdf()));
@@ -237,7 +237,7 @@ function cancelAnswers(response: () => Response) {
 }
 
 describe("cancelExtraction", () => {
-  it("returns the cancelled extraction the API answers with (AC30)", async () => {
+  test("returns the cancelled extraction the API answers with (AC30)", async () => {
     const cancelled = getExtractionResponseMock({ id: EXTRACTION_ID, status: ExtractionStatus.enum.cancelled });
     const received = cancelAnswers(() => HttpResponse.json(cancelled));
 
@@ -248,7 +248,7 @@ describe("cancelExtraction", () => {
     expect(result.success ? result.extraction.status : null).toBe(ExtractionStatus.enum.cancelled);
   });
 
-  it("on a 409 reads the extraction again and returns its final, completed state (cancel races completion)", async () => {
+  test("on a 409 reads the extraction again and returns its final, completed state (cancel races completion)", async () => {
     const done = getExtractionResponseMock({
       id: EXTRACTION_ID,
       result: { invoice_number: "FV/1/2026" },
@@ -267,7 +267,7 @@ describe("cancelExtraction", () => {
     });
   });
 
-  it("on a 409 whose extraction cannot be read again says the API is unavailable", async () => {
+  test("on a 409 whose extraction cannot be read again says the API is unavailable", async () => {
     cancelAnswers(() => problem(409));
     server.use(http.get(apiUrl(`/v1/extractions/${EXTRACTION_ID}`), () => HttpResponse.error()));
 
@@ -276,7 +276,7 @@ describe("cancelExtraction", () => {
     expect(result.success ? null : result.kind).toBe(CancelFailureKind.unavailable);
   });
 
-  it("says the extraction no longer exists on a 404", async () => {
+  test("says the extraction no longer exists on a 404", async () => {
     cancelAnswers(() => problem(404, { detail: "Extraction not found" }));
 
     await expect(cancelExtraction(EXTRACTION_ID)).resolves.toEqual({
@@ -286,7 +286,7 @@ describe("cancelExtraction", () => {
     });
   });
 
-  it("gives a generic error when the API does not answer", async () => {
+  test("gives a generic error when the API does not answer", async () => {
     server.use(http.post(apiUrl(CANCEL), () => HttpResponse.error()));
 
     await expect(cancelExtraction(EXTRACTION_ID)).resolves.toEqual({
@@ -296,7 +296,7 @@ describe("cancelExtraction", () => {
     });
   });
 
-  it("does not pass a 500's internal detail to the user", async () => {
+  test("does not pass a 500's internal detail to the user", async () => {
     cancelAnswers(() => problem(500, { detail: "sqlite3.OperationalError: database is locked" }));
 
     const result = await cancelExtraction(EXTRACTION_ID);
@@ -305,7 +305,7 @@ describe("cancelExtraction", () => {
     expect(result.success ? "" : result.error).not.toContain("sqlite3");
   });
 
-  it("treats a 200 that is not an extraction as unavailable", async () => {
+  test("treats a 200 that is not an extraction as unavailable", async () => {
     cancelAnswers(() => HttpResponse.json({ cancelled: true }));
 
     const result = await cancelExtraction(EXTRACTION_ID);
@@ -313,7 +313,7 @@ describe("cancelExtraction", () => {
     expect(result.success ? null : result.kind).toBe(CancelFailureKind.unavailable);
   });
 
-  it("treats an id that is not a UUID as not found, without calling the API", async () => {
+  test("treats an id that is not a UUID as not found, without calling the API", async () => {
     const received = cancelAnswers(() => new HttpResponse(null, { status: 500 }));
 
     const result = await cancelExtraction("../templates");
@@ -322,7 +322,7 @@ describe("cancelExtraction", () => {
     expect(received).toHaveLength(0);
   });
 
-  it("on a 409 whose extraction is gone when read again says it no longer exists (cancel races expiry)", async () => {
+  test("on a 409 whose extraction is gone when read again says it no longer exists (cancel races expiry)", async () => {
     const reads: Array<string> = [];
     cancelAnswers(() => problem(409, { detail: "The extraction has already ended." }));
     server.use(
@@ -340,7 +340,7 @@ describe("cancelExtraction", () => {
     expect(reads).toHaveLength(1);
   });
 
-  it("on a 409 returns the failed final state when the extraction failed before the cancel", async () => {
+  test("on a 409 returns the failed final state when the extraction failed before the cancel", async () => {
     const failed = getExtractionResponseMock({
       error: { message: "The document could not be parsed.", reason: FailureReason.enum.parse_failed },
       id: EXTRACTION_ID,
@@ -356,7 +356,7 @@ describe("cancelExtraction", () => {
     expect("extraction" in result ? result.extraction.error?.message : null).toBe(failed.error?.message);
   });
 
-  it("says the extraction no longer exists on a 422", async () => {
+  test("says the extraction no longer exists on a 422", async () => {
     cancelAnswers(() => problem(422, { detail: "id is not a valid UUID" }));
 
     const result = await cancelExtraction(EXTRACTION_ID);

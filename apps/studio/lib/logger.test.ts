@@ -1,7 +1,7 @@
 import logger, { createLogger } from "~/lib/logger";
 
 describe("logger", () => {
-  it("exports default logger instance", () => {
+  test("exports default logger instance", () => {
     expect(logger).toBeDefined();
     expect(typeof logger.info).toBe("function");
     expect(typeof logger.error).toBe("function");
@@ -11,7 +11,7 @@ describe("logger", () => {
     expect(typeof logger.trace).toBe("function");
   });
 
-  it("logger has correct level methods", () => {
+  test("logger has correct level methods", () => {
     const levels = ["info", "error", "warn", "debug", "fatal", "trace"] as const;
 
     for (const level of levels) {
@@ -21,7 +21,7 @@ describe("logger", () => {
 });
 
 describe("createLogger", () => {
-  it("creates child logger with context", () => {
+  test("creates child logger with context", () => {
     const childLogger = createLogger({ module: "test-module" });
 
     expect(childLogger).toBeDefined();
@@ -29,14 +29,14 @@ describe("createLogger", () => {
     expect(typeof childLogger.error).toBe("function");
   });
 
-  it("child logger includes context passed to createLogger", () => {
+  test("child logger includes context passed to createLogger", () => {
     const context = { endpoint: "/users", module: "api" };
     const childLogger = createLogger(context);
 
     expect(childLogger.getContext()).toMatchObject(context);
   });
 
-  it("child logger inherits parent level methods", () => {
+  test("child logger inherits parent level methods", () => {
     const childLogger = createLogger({ module: "test" });
 
     const levels = ["info", "error", "warn", "debug", "fatal", "trace"] as const;
@@ -45,7 +45,7 @@ describe("createLogger", () => {
     }
   });
 
-  it("child logger can write logs without throwing", () => {
+  test("child logger can write logs without throwing", () => {
     const childLogger = createLogger({ module: "test" });
 
     expect(() => childLogger.info("test message")).not.toThrow();
@@ -53,7 +53,7 @@ describe("createLogger", () => {
     expect(() => childLogger.withMetadata({ key: "value" }).warn("warning")).not.toThrow();
   });
 
-  it("creates independent child loggers", () => {
+  test("creates independent child loggers", () => {
     const logger1 = createLogger({ module: "module-1" });
     const logger2 = createLogger({ module: "module-2" });
 

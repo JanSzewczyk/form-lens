@@ -1,6 +1,6 @@
 import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
 import type { ProblemDetail } from "@form-lens/api-client/schemas/problem-detail";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { templateFormSchema } from "~/features/templates/schemas/template-form-schema";
 
@@ -14,7 +14,7 @@ function httpError(status: number, problem: ProblemDetail | undefined): ApiError
 }
 
 describe("mapTemplateFailure", () => {
-  it("reports a 404 as not found (edge case: deleted elsewhere)", () => {
+  test("reports a 404 as not found (edge case: deleted elsewhere)", () => {
     expect(mapTemplateFailure(httpError(404, { status: 404, title: "Template not found" }))).toEqual({
       error: "This form no longer exists. It may have been deleted elsewhere.",
       fieldErrors: {},
@@ -23,7 +23,7 @@ describe("mapTemplateFailure", () => {
     });
   });
 
-  it("maps the issues of a validation-error to form paths, with the API's own messages (AC19)", () => {
+  test("maps the issues of a validation-error to form paths, with the API's own messages (AC19)", () => {
     const result = mapTemplateFailure(
       httpError(422, {
         errors: [
@@ -50,7 +50,7 @@ describe("mapTemplateFailure", () => {
     });
   });
 
-  it("shows the detail of an invalid-template next to the English text (AC19)", () => {
+  test("shows the detail of an invalid-template next to the English text (AC19)", () => {
     const result = mapTemplateFailure(
       httpError(422, {
         detail: "fields[2]: pattern does not compile",
@@ -67,19 +67,19 @@ describe("mapTemplateFailure", () => {
     });
   });
 
-  it("keeps the form-level message when there is no detail", () => {
+  test("keeps the form-level message when there is no detail", () => {
     expect(mapTemplateFailure(httpError(422, undefined)).error).toBe("The API rejected the form");
     expect(mapTemplateFailure(httpError(400, undefined)).error).toBe("The API did not accept the form.");
   });
 
-  it("explains a body that is too large", () => {
+  test("explains a body that is too large", () => {
     expect(mapTemplateFailure(httpError(413, { status: 413, title: "Request body too large" }))).toMatchObject({
       error: "The form is too large to save.",
       kind: "validation"
     });
   });
 
-  it("reports any other status as the API being unavailable, without its text", () => {
+  test("reports any other status as the API being unavailable, without its text", () => {
     expect(
       mapTemplateFailure(httpError(503, { detail: "database path /var/db", status: 503, title: "Service not ready" }))
     ).toEqual({
@@ -92,7 +92,7 @@ describe("mapTemplateFailure", () => {
 });
 
 describe("mapTemplateFailure without an HTTP answer", () => {
-  it.each([ApiFailure.NETWORK, ApiFailure.TIMEOUT, ApiFailure.CONTRACT])(
+  test.each([ApiFailure.NETWORK, ApiFailure.TIMEOUT, ApiFailure.CONTRACT])(
     "reports a %s failure as unavailable",
     (failure) => {
       const error = new ApiError(ApiErrorCode.UNAVAILABLE, "down", true, { failure });
@@ -101,7 +101,7 @@ describe("mapTemplateFailure without an HTTP answer", () => {
     }
   );
 
-  it("reports an id that could not name a template as not found", () => {
+  test("reports an id that could not name a template as not found", () => {
     const error = new ApiError(ApiErrorCode.NOT_FOUND, "not an id", false, { failure: ApiFailure.REFUSED });
 
     expect(mapTemplateFailure(error)).toEqual(mapTemplateNotFound());
@@ -110,7 +110,7 @@ describe("mapTemplateFailure without an HTTP answer", () => {
 });
 
 describe("mapInvalidInput", () => {
-  it("keeps the first message of each form path of the schema", () => {
+  test("keeps the first message of each form path of the schema", () => {
     const parsed = templateFormSchema.safeParse({ description: "", fields: [], name: "" });
     if (parsed.success) {
       throw new Error("The input should be invalid");
@@ -124,7 +124,7 @@ describe("mapInvalidInput", () => {
 });
 
 describe("mapProblem, the edges of a validation-error (AC19)", () => {
-  it("maps the position of a rejected allowed value to the field that shows it", () => {
+  test("maps the position of a rejected allowed value to the field that shows it", () => {
     const result = mapTemplateFailure(
       httpError(422, {
         errors: [
@@ -139,7 +139,7 @@ describe("mapProblem, the edges of a validation-error (AC19)", () => {
     expect(result.fieldErrors).toEqual({ "fields.0.allowedValues": "String should have at least 1 character" });
   });
 
-  it("maps a problem of the whole field list to `fields`, where the editor shows it", () => {
+  test("maps a problem of the whole field list to `fields`, where the editor shows it", () => {
     const result = mapTemplateFailure(
       httpError(422, {
         errors: [
@@ -153,7 +153,7 @@ describe("mapProblem, the edges of a validation-error (AC19)", () => {
     expect(result.fieldErrors).toEqual({ fields: "List should have at least 1 item after validation, not 0" });
   });
 
-  it("does not lose the API's message when no issue names a form input (stricter reading of AC19)", () => {
+  test("does not lose the API's message when no issue names a form input (stricter reading of AC19)", () => {
     const result = mapTemplateFailure(
       httpError(422, {
         errors: [{ loc: ["body"], msg: "Input should be a valid dictionary", type: "dict_type" }],
@@ -165,7 +165,7 @@ describe("mapProblem, the edges of a validation-error (AC19)", () => {
     expect(JSON.stringify(result)).toContain("Input should be a valid dictionary");
   });
 
-  it("keeps the user-facing text English and free of the API's internals for a 5xx", () => {
+  test("keeps the user-facing text English and free of the API's internals for a 5xx", () => {
     const result = mapTemplateFailure(
       httpError(500, { detail: "Traceback (most recent call last)", status: 500, title: "x" })
     );

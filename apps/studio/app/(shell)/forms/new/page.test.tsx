@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import NewFormPage, { metadata } from "./page";
 
 describe("New form page", () => {
-  it("has the title New form and one level-1 heading", () => {
+  test("has the title New form and one level-1 heading", () => {
     const html = renderToStaticMarkup(<NewFormPage />);
 
     expect(metadata.title).toBe("New form");
@@ -12,7 +12,7 @@ describe("New form page", () => {
     expect(html).toContain(">New form</h1>");
   });
 
-  it("opens an empty create form: no fields, a Create form button and no Delete (AC12, AC13)", () => {
+  test("opens an empty create form: no fields, a Create form button and no Delete (AC12, AC13)", () => {
     const html = renderToStaticMarkup(<NewFormPage />);
 
     expect(html).toContain("No fields yet");

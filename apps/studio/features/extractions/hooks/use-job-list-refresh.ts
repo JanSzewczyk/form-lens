@@ -120,11 +120,25 @@ export function useJobListAnnouncements({
   return announcements;
 }
 
-/** Re-renders the route from the server while a shown job is unfinished; see `startJobListRefresh` for the rules. */
-export function useJobListRefresh(jobs: ReadonlyArray<RefreshedJob>): void {
+/**
+ * Re-renders the route from the server while a shown job is unfinished; see `startJobListRefresh` for the rules. A failed
+ * load says nothing about the jobs, so the last one that succeeded decides until the list recovers.
+ */
+export function useJobListRefresh({
+  jobs,
+  isLoadFailed
+}: {
+  jobs: ReadonlyArray<RefreshedJob>;
+  isLoadFailed: boolean;
+}): void {
   const router = useRouter();
+  /** State, adjusted while rendering, because a ref must not be read there. */
+  const [lastHadUnfinished, setLastHadUnfinished] = React.useState(() => hasUnfinishedJob(jobs));
   /** The effect depends on this, not on `jobs`: every refresh brings a new array and would restart the timer. */
-  const hasUnfinished = hasUnfinishedJob(jobs);
+  const hasUnfinished = isLoadFailed ? lastHadUnfinished : hasUnfinishedJob(jobs);
+  if (hasUnfinished !== lastHadUnfinished) {
+    setLastHadUnfinished(hasUnfinished);
+  }
 
   const [isPending, startTransition] = React.useTransition();
   /** A ref, so the timer reads the current value without restarting whenever it changes. */

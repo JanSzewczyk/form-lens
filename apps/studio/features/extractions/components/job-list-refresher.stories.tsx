@@ -600,6 +600,84 @@ FailedLoad.test(
   }
 );
 
+const FAILED_LOAD: Step = { isLoadFailed: true, jobs: [] };
+
+/** Hands the refresher every later step, then forgets the refreshes sent on the way. */
+async function renderSteps(button: HTMLElement, count: number, click: (element: HTMLElement) => Promise<void>) {
+  for (let step = 0; step < count; step += 1) {
+    await click(button);
+  }
+  getRouter().refresh.mockClear();
+}
+
+export const FailedLoadsWithUnfinishedJob = meta.story({
+  render: () => <SteppedPage steps={[{ jobs: [INVOICE_PENDING] }, FAILED_LOAD, FAILED_LOAD]} />
+});
+
+FailedLoadsWithUnfinishedJob.test(
+  "Keeps refreshing through failed loads while the last good one had an unfinished job (AC17, AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 2, userEvent.click);
+
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled(), { timeout: 5000 });
+  }
+);
+
+export const FailedLoadAfterAllFinished = meta.story({
+  render: () => <SteppedPage steps={[{ jobs: [INVOICE_COMPLETED] }, FAILED_LOAD]} />
+});
+
+FailedLoadAfterAllFinished.test(
+  "Does not refresh a failed load after every job had finished (AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 1, userEvent.click);
+
+    returnToTab();
+    await waitPastInterval();
+
+    await expect(getRouter().refresh).not.toHaveBeenCalled();
+  }
+);
+
+export const FailedFirstLoad = meta.story({ args: { isLoadFailed: true, jobs: [] } });
+
+FailedFirstLoad.test("Does not refresh when the first load failed (AC18)", async () => {
+  returnToTab();
+  await waitPastInterval();
+
+  await expect(getRouter().refresh).not.toHaveBeenCalled();
+});
+
+export const StatusChangeAcrossFailedLoads = meta.story({
+  render: () => (
+    <SteppedPage
+      steps={[
+        { jobs: [INVOICE_PENDING] },
+        FAILED_LOAD,
+        FAILED_LOAD,
+        { jobs: [INVOICE_COMPLETED] },
+        { jobs: [INVOICE_COMPLETED] }
+      ]}
+    />
+  )
+});
+
+StatusChangeAcrossFailedLoads.test(
+  "Announces once a status that changed while loads were failing (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    const region = canvas.getByRole("status");
+
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await expect(region).toHaveTextContent(/^$/);
+    await userEvent.click(button);
+    await userEvent.click(button);
+
+    await expect(region.textContent).toBe("invoice.pdf: Completed");
+  }
+);
+
 /** The invoice is pushed off the page and comes back, while the lookup of its departure is still unanswered. */
 const PUSHED_OFF_AND_BACK: Array<Step> = [
   { jobs: [INVOICE_PENDING, LEASE_PENDING] },

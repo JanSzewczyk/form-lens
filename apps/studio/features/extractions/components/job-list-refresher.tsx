@@ -18,7 +18,7 @@ type JobListRefresherProps = {
  * atomic, so only the added announcement is read and the earlier ones are not repeated.
  */
 export function JobListRefresher({ jobs, viewKey, isLoadFailed }: JobListRefresherProps) {
-  useJobListRefresh(jobs);
+  useJobListRefresh({ isLoadFailed, jobs });
   const announcements = useJobListAnnouncements({ isLoadFailed, jobs, viewKey });
 
   return (

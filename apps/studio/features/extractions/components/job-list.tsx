@@ -18,6 +18,7 @@ import Link from "next/link";
 import { type JobListParams, jobListHref } from "~/features/extractions/utils/job-list-params";
 
 import { JobFilters } from "./job-filters";
+import { JobListFocus } from "./job-list-focus";
 import { JobPager } from "./job-pager";
 import { JobTable } from "./job-table";
 
@@ -35,7 +36,7 @@ export function JobList({ result, params, forms }: JobListProps) {
 
   if (error) {
     return (
-      <div className="flex flex-col gap-6">
+      <JobListFocus>
         {filters}
         <Alert role="alert" variant="destructive">
           <AlertTitle>The jobs could not be loaded</AlertTitle>
@@ -47,7 +48,7 @@ export function JobList({ result, params, forms }: JobListProps) {
             </Button>
           </AlertDescription>
         </Alert>
-      </div>
+      </JobListFocus>
     );
   }
 
@@ -56,7 +57,7 @@ export function JobList({ result, params, forms }: JobListProps) {
 
   if (items.length === 0 && total > 0) {
     return (
-      <div className="flex flex-col gap-6">
+      <JobListFocus>
         {filters}
         <Empty border="dashed">
           <EmptyHeader>
@@ -68,13 +69,13 @@ export function JobList({ result, params, forms }: JobListProps) {
             </Button>
           </EmptyContent>
         </Empty>
-      </div>
+      </JobListFocus>
     );
   }
 
   if (total === 0 && isFiltered) {
     return (
-      <div className="flex flex-col gap-6">
+      <JobListFocus>
         {filters}
         <Empty border="dashed">
           <EmptyHeader>
@@ -90,34 +91,36 @@ export function JobList({ result, params, forms }: JobListProps) {
             </Button>
           </EmptyContent>
         </Empty>
-      </div>
+      </JobListFocus>
     );
   }
 
   if (total === 0) {
     return (
-      <Empty border="dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FileTextIcon aria-hidden />
-          </EmptyMedia>
-          <EmptyTitle className="text-heading-h3">No jobs yet</EmptyTitle>
-          <EmptyDescription className="text-mute">A job appears here when you upload a document.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button asChild>
-            <Link href="/documents/new">Upload a document</Link>
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <JobListFocus>
+        <Empty border="dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FileTextIcon aria-hidden />
+            </EmptyMedia>
+            <EmptyTitle className="text-heading-h3">No jobs yet</EmptyTitle>
+            <EmptyDescription className="text-mute">A job appears here when you upload a document.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild>
+              <Link href="/documents/new">Upload a document</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      </JobListFocus>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <JobListFocus>
       {filters}
       <JobTable jobs={items} params={params} />
       <JobPager params={params} total={total} />
-    </div>
+    </JobListFocus>
   );
 }

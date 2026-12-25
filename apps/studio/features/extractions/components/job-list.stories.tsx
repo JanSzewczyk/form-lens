@@ -199,6 +199,49 @@ FailedRefreshOfSortedList.test(
   }
 );
 
+/** A refresh changes the page without a click, so these use `element.click()`, which leaves the focus where it is. */
+export const RefreshUnderFocus = meta.story({
+  args: { forms: FORM_OPTIONS },
+  render: (args) => <RefreshedList {...args} />
+});
+
+RefreshUnderFocus.test(
+  "Keeps the focus in the list when a refresh fails under a focused row link (AC17)",
+  async ({ canvas }) => {
+    canvas.getByRole("link", { name: "lease.pdf" }).focus();
+
+    canvas.getByRole("button", { name: "Fail the refresh" }).click();
+
+    await expect(await canvas.findByRole("alert")).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Job list" })).toHaveFocus();
+  }
+);
+
+RefreshUnderFocus.test(
+  "Keeps the focus in the list when a refresh fails under a focused pager link (AC17)",
+  async ({ canvas }) => {
+    canvas.getByRole("link", { name: "Next" }).focus();
+
+    canvas.getByRole("button", { name: "Fail the refresh" }).click();
+
+    await expect(await canvas.findByRole("alert")).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Job list" })).toHaveFocus();
+  }
+);
+
+RefreshUnderFocus.test(
+  "Keeps the focus in the list when a recovery removes the focused Retry (AC17)",
+  async ({ canvas }) => {
+    canvas.getByRole("button", { name: "Fail the refresh" }).click();
+    (await canvas.findByRole("link", { name: "Retry" })).focus();
+
+    canvas.getByRole("button", { name: "Recover the API" }).click();
+
+    await expect(await canvas.findByRole("table")).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Job list" })).toHaveFocus();
+  }
+);
+
 const NEXT_FILTERED_FORM_ID = "9c2d4e6f-1a3b-4d5c-8e7f-0a1b2c3d4e5f";
 
 /** Stands for a client navigation to another filter and sort that fails: new params and the error in one render. */

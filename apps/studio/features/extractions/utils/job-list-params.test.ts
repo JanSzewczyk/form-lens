@@ -2,7 +2,7 @@ import { ExtractionSort } from "@form-lens/api-client/schemas/extraction-sort";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { listExtractionsParamsOffsetMax } from "@form-lens/api-client/schemas/list-extractions-params";
 import { SortOrder } from "@form-lens/api-client/schemas/sort-order";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { JOB_PAGE_SIZE, type JobListParams, jobListHref, parseJobListParams } from "./job-list-params";
 
@@ -25,11 +25,11 @@ function searchParamsOf(href: string): Record<string, string | Array<string>> {
 }
 
 describe("parseJobListParams", () => {
-  it("uses the defaults when the URL has no parameter", () => {
+  test("uses the defaults when the URL has no parameter", () => {
     expect(parseJobListParams({})).toEqual(DEFAULTS);
   });
 
-  it("reads the page, the filters and the sort (AC3)", () => {
+  test("reads the page, the filters and the sort (AC3)", () => {
     const params = parseJobListParams({
       form: FORM_ID,
       order: "asc",
@@ -47,23 +47,23 @@ describe("parseJobListParams", () => {
     });
   });
 
-  it("keeps every repeated status (AC5)", () => {
+  test("keeps every repeated status (AC5)", () => {
     expect(parseJobListParams({ status: ["pending", "running"] }).status).toEqual([pending, running]);
   });
 
-  it("drops unknown and repeated statuses", () => {
+  test("drops unknown and repeated statuses", () => {
     const { status } = parseJobListParams({ status: ["running", "done", "", "PENDING", "running", "completed"] });
 
     expect(status).toEqual([running, completed]);
   });
 
-  it("reads the form together with the statuses (AC6)", () => {
+  test("reads the form together with the statuses (AC6)", () => {
     const params = parseJobListParams({ form: FORM_ID, status: ["failed", "completed"] });
 
     expect(params).toMatchObject({ status: [completed, failed], templateId: FORM_ID });
   });
 
-  it("takes the first value of a repeated single-value parameter", () => {
+  test("takes the first value of a repeated single-value parameter", () => {
     const params = parseJobListParams({
       form: [FORM_ID, OTHER_FORM_ID],
       order: ["asc", "desc"],
@@ -74,23 +74,23 @@ describe("parseJobListParams", () => {
     expect(params).toMatchObject({ order: "asc", page: 2, sort: "status", templateId: FORM_ID });
   });
 
-  it.each(["", "not-a-uuid", "../templates", `${FORM_ID}?x=1`])("ignores the form %j", (form) => {
+  test.each(["", "not-a-uuid", "../templates", `${FORM_ID}?x=1`])("ignores the form %j", (form) => {
     expect(parseJobListParams({ form }).templateId).toBeNull();
   });
 
-  it.each(["", "size", "CREATED_AT", "toString"])("falls back to the default sort for %j", (sort) => {
+  test.each(["", "size", "CREATED_AT", "toString"])("falls back to the default sort for %j", (sort) => {
     expect(parseJobListParams({ sort }).sort).toBe(ExtractionSort.enum.created_at);
   });
 
-  it.each(["", "ASC", "up"])("falls back to the default order for %j", (order) => {
+  test.each(["", "ASC", "up"])("falls back to the default order for %j", (order) => {
     expect(parseJobListParams({ order }).order).toBe(SortOrder.enum.desc);
   });
 
-  it.each(["", "0", "-2", "abc", "Infinity", "99999999999999999999"])("falls back to page 1 for %j", (page) => {
+  test.each(["", "0", "-2", "abc", "Infinity", "99999999999999999999"])("falls back to page 1 for %j", (page) => {
     expect(parseJobListParams({ page }).page).toBe(1);
   });
 
-  it("clamps a page to the last one whose offset the API accepts", () => {
+  test("clamps a page to the last one whose offset the API accepts", () => {
     const { page } = parseJobListParams({ page: String(Number.MAX_SAFE_INTEGER) });
 
     expect((page - 1) * JOB_PAGE_SIZE).toBeLessThanOrEqual(listExtractionsParamsOffsetMax);
@@ -101,11 +101,11 @@ describe("parseJobListParams", () => {
 describe("jobListHref", () => {
   const onPageThree: JobListParams = { ...DEFAULTS, page: 3, status: [failed], templateId: FORM_ID };
 
-  it("leaves every default out of the link", () => {
+  test("leaves every default out of the link", () => {
     expect(jobListHref(DEFAULTS, {})).toBe("/jobs");
   });
 
-  it("keeps the filters and the sort in a link to another page (AC3)", () => {
+  test("keeps the filters and the sort in a link to another page (AC3)", () => {
     const params: JobListParams = { ...onPageThree, order: "asc", sort: "filename", status: [pending, running] };
 
     const href = jobListHref(params, { page: 4 });
@@ -113,15 +113,15 @@ describe("jobListHref", () => {
     expect(parseJobListParams(searchParamsOf(href))).toEqual({ ...params, page: 4 });
   });
 
-  it("leaves the page out of a link to page 1", () => {
+  test("leaves the page out of a link to page 1", () => {
     expect(searchParamsOf(jobListHref(onPageThree, { page: 1 }))).not.toHaveProperty("page");
   });
 
-  it("repeats the status parameter for every status", () => {
+  test("repeats the status parameter for every status", () => {
     expect(jobListHref(DEFAULTS, { status: [pending, running] })).toBe("/jobs?status=pending&status=running");
   });
 
-  it.each<[string, Partial<JobListParams>]>([
+  test.each<[string, Partial<JobListParams>]>([
     ["another status", { status: [running, failed] }],
     ["no status", { status: [] }],
     ["another form", { templateId: OTHER_FORM_ID }],
@@ -132,7 +132,7 @@ describe("jobListHref", () => {
     expect(parseJobListParams(searchParamsOf(href))).toEqual({ ...onPageThree, ...patch, page: 1 });
   });
 
-  it.each<[string, Partial<JobListParams>]>([
+  test.each<[string, Partial<JobListParams>]>([
     ["another column", { sort: "filename" }],
     ["another direction", { order: "asc" }]
   ])("returns to page 1 from page 3 for a sort link with %s (AC10)", (_case, patch) => {
@@ -141,7 +141,7 @@ describe("jobListHref", () => {
     expect(parseJobListParams(searchParamsOf(href))).toEqual({ ...onPageThree, ...patch, page: 1 });
   });
 
-  it.each<[string, Partial<JobListParams>]>([
+  test.each<[string, Partial<JobListParams>]>([
     ["the default column", { sort: "created_at" }],
     ["the default direction", { order: "desc" }]
   ])("returns to page 1 from page 3 for a sort link back to %s (AC10)", (_case, patch) => {
@@ -152,13 +152,13 @@ describe("jobListHref", () => {
     expect(parseJobListParams(searchParamsOf(href))).toEqual({ ...params, ...patch, page: 1 });
   });
 
-  it("returns to page 1 for a filter change even when the patch names a page", () => {
+  test("returns to page 1 for a filter change even when the patch names a page", () => {
     const href = jobListHref(onPageThree, { page: 5, status: [running] });
 
     expect(searchParamsOf(href)).not.toHaveProperty("page");
   });
 
-  it("keeps the page when the patch repeats the current filters in another order", () => {
+  test("keeps the page when the patch repeats the current filters in another order", () => {
     const params: JobListParams = { ...onPageThree, status: [pending, running] };
 
     const href = jobListHref(params, { status: [running, pending] });

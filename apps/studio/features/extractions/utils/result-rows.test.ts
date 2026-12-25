@@ -1,7 +1,7 @@
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import type { ExtractionResponse } from "@form-lens/api-client/schemas/extraction-response";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { describeMissingRequired, getResultRows, ResultRowState } from "./result-rows";
 
@@ -10,7 +10,7 @@ function completed(overrides: Partial<ExtractionResponse>) {
 }
 
 describe("getResultRows", () => {
-  it("lists the value of a found field and Not found for a null optional one, in form order (AC24)", () => {
+  test("lists the value of a found field and Not found for a null optional one, in form order (AC24)", () => {
     const extraction = completed({
       fields: [
         { name: "invoice_number", required: true, type: "text" },
@@ -25,7 +25,7 @@ describe("getResultRows", () => {
     ]);
   });
 
-  it("marks a field the API lists in missing_required as Missing required (AC25)", () => {
+  test("marks a field the API lists in missing_required as Missing required (AC25)", () => {
     const extraction = completed({
       fields: [
         { name: "invoice_number", required: true, type: "text" },
@@ -41,7 +41,7 @@ describe("getResultRows", () => {
     expect(describeMissingRequired(rows)).toBe("1 required field was not found");
   });
 
-  it("marks a required field as Missing required when the result has no key for it at all (AC25)", () => {
+  test("marks a required field as Missing required when the result has no key for it at all (AC25)", () => {
     const extraction = completed({
       fields: [
         { name: "invoice_number", required: true, type: "text" },
@@ -57,7 +57,7 @@ describe("getResultRows", () => {
     expect(describeMissingRequired(rows)).toBe("1 required field was not found");
   });
 
-  it("follows the submitted form's fields, not the keys of the result (form edited after the submit)", () => {
+  test("follows the submitted form's fields, not the keys of the result (form edited after the submit)", () => {
     const fields = [
       { name: "issue_date", required: false, type: "date" },
       { name: "invoice_number", required: true, type: "text" },
@@ -74,7 +74,7 @@ describe("getResultRows", () => {
     expect(rows.at(-1)).toEqual({ name: "total_gross", state: ResultRowState.notFound, value: null });
   });
 
-  it("writes numbers, booleans, lists and objects as text", () => {
+  test("writes numbers, booleans, lists and objects as text", () => {
     const extraction = completed({
       fields: [
         { name: "total", required: false, type: "number" },
@@ -88,7 +88,7 @@ describe("getResultRows", () => {
     expect(getResultRows(extraction).map((row) => row.value)).toEqual(["0", "false", '["a","b"]', '{"city":"Gdańsk"}']);
   });
 
-  it("gives Not found for every field while there is no result", () => {
+  test("gives Not found for every field while there is no result", () => {
     const extraction = completed({
       fields: [{ name: "invoice_number", required: true, type: "text" }],
       missing_required: [],
@@ -102,7 +102,7 @@ describe("getResultRows", () => {
 });
 
 describe("describeMissingRequired", () => {
-  it("says nothing when every required field was found and counts in the plural from two", () => {
+  test("says nothing when every required field was found and counts in the plural from two", () => {
     const extraction = completed({
       fields: [
         { name: "due_date", required: true, type: "date" },

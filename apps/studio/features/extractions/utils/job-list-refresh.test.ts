@@ -1,6 +1,6 @@
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { findStatusChanges, hasUnfinishedJob, type RefreshedJob, startJobListRefresh } from "./job-list-refresh";
 
@@ -40,7 +40,7 @@ function setup({
 }
 
 describe("hasUnfinishedJob", () => {
-  it.each([ExtractionStatus.enum.pending, ExtractionStatus.enum.running])(
+  test.each([ExtractionStatus.enum.pending, ExtractionStatus.enum.running])(
     "is true when one job among finished ones is %s",
     (status) => {
       const jobs = [jobWith("a", ExtractionStatus.enum.completed), jobWith("b", status)];
@@ -49,7 +49,7 @@ describe("hasUnfinishedJob", () => {
     }
   );
 
-  it("is false when every job is completed, failed or cancelled", () => {
+  test("is false when every job is completed, failed or cancelled", () => {
     const jobs = [
       jobWith("a", ExtractionStatus.enum.completed),
       jobWith("b", ExtractionStatus.enum.failed),
@@ -59,7 +59,7 @@ describe("hasUnfinishedJob", () => {
     expect(hasUnfinishedJob(jobs)).toBe(false);
   });
 
-  it("is false for an empty page", () => {
+  test("is false for an empty page", () => {
     expect(hasUnfinishedJob([])).toBe(false);
   });
 });
@@ -72,7 +72,7 @@ describe("startJobListRefresh", () => {
     vi.useRealTimers();
   });
 
-  it("refreshes every 3 s, not on start, while a job is unfinished (AC18)", () => {
+  test("refreshes every 3 s, not on start, while a job is unfinished (AC18)", () => {
     const { onRefresh, stop } = setup();
 
     vi.advanceTimersByTime(INTERVAL_MS - 1);
@@ -84,7 +84,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("never refreshes when every job is finished, not even when the tab comes back (AC18)", () => {
+  test("never refreshes when every job is finished, not even when the tab comes back (AC18)", () => {
     const { onRefresh, visibility } = setup({
       statuses: [ExtractionStatus.enum.completed, ExtractionStatus.enum.failed]
     });
@@ -97,7 +97,7 @@ describe("startJobListRefresh", () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it("does not refresh while the tab is hidden, however long (AC18)", () => {
+  test("does not refresh while the tab is hidden, however long (AC18)", () => {
     const { onRefresh, visibility, stop } = setup();
 
     visibility.setHidden(true);
@@ -107,7 +107,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("refreshes once at once when the tab is visible again, then every 3 s (AC18)", () => {
+  test("refreshes once at once when the tab is visible again, then every 3 s (AC18)", () => {
     const { onRefresh, visibility, stop } = setup();
     visibility.setHidden(true);
     vi.advanceTimersByTime(INTERVAL_MS * 5);
@@ -121,7 +121,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("sends nothing in a tab that starts hidden until it is visible", () => {
+  test("sends nothing in a tab that starts hidden until it is visible", () => {
     const { onRefresh, visibility, stop } = setup({ isHidden: true });
 
     vi.advanceTimersByTime(INTERVAL_MS * 10);
@@ -131,7 +131,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("keeps one timer when the tab reports visible twice", () => {
+  test("keeps one timer when the tab reports visible twice", () => {
     const { onRefresh, visibility, stop } = setup();
 
     visibility.setHidden(false);
@@ -143,7 +143,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("sends no refresh on a tick while one is pending, and the next tick after it ends does (AC18)", () => {
+  test("sends no refresh on a tick while one is pending, and the next tick after it ends does (AC18)", () => {
     const { onRefresh, server, stop } = setup();
     server.isPending = true;
 
@@ -156,7 +156,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("sends no refresh on tab return while one is pending, and keeps the 3 s ticks (AC18)", () => {
+  test("sends no refresh on tab return while one is pending, and keeps the 3 s ticks (AC18)", () => {
     const { onRefresh, server, stop, visibility } = setup();
     server.isPending = true;
 
@@ -170,7 +170,7 @@ describe("startJobListRefresh", () => {
     stop();
   });
 
-  it("stop() ends the refreshes and ignores later tab changes", () => {
+  test("stop() ends the refreshes and ignores later tab changes", () => {
     const { onRefresh, visibility, stop } = setup();
 
     stop();
@@ -183,7 +183,7 @@ describe("startJobListRefresh", () => {
 });
 
 describe("findStatusChanges", () => {
-  it("returns every job whose status differs, with its new status (AC22)", () => {
+  test("returns every job whose status differs, with its new status (AC22)", () => {
     const previous = [
       jobWith("a", ExtractionStatus.enum.pending),
       jobWith("b", ExtractionStatus.enum.running),
@@ -203,14 +203,14 @@ describe("findStatusChanges", () => {
     ]);
   });
 
-  it("returns nothing for a refresh that changed no status (AC22)", () => {
+  test("returns nothing for a refresh that changed no status (AC22)", () => {
     const previous = [jobWith("a", ExtractionStatus.enum.pending)];
     const current = [jobWith("a", ExtractionStatus.enum.pending)];
 
     expect(findStatusChanges(previous, current)).toEqual([]);
   });
 
-  it("does not count a job that appeared on or left the page", () => {
+  test("does not count a job that appeared on or left the page", () => {
     const previous = [jobWith("gone", ExtractionStatus.enum.running)];
     const current = [jobWith("new", ExtractionStatus.enum.completed)];
 

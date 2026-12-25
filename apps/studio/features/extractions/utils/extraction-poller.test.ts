@@ -1,5 +1,5 @@
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { ExtractionView } from "~/features/extractions/schemas/extraction";
 
@@ -79,7 +79,7 @@ describe("startExtractionPoller", () => {
     vi.useRealTimers();
   });
 
-  it("checks the Studio route every 3 s with no-store, not on start", async () => {
+  test("checks the Studio route every 3 s with no-store, not on start", async () => {
     const { fetchImpl, stop } = setup();
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS - 1);
@@ -94,7 +94,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("checks every 3000 ms when no interval is given", async () => {
+  test("checks every 3000 ms when no interval is given", async () => {
     const fetchImpl = vi.fn<typeof fetch>(() =>
       Promise.resolve(Response.json(viewWith(ExtractionStatus.enum.pending)))
     );
@@ -118,7 +118,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("reports pending, running and completed in turn within 3 s each, then stops (AC21, AC22)", async () => {
+  test("reports pending, running and completed in turn within 3 s each, then stops (AC21, AC22)", async () => {
     const { fetchImpl, updates } = setup({
       answers: [json(ExtractionStatus.enum.running), json(ExtractionStatus.enum.completed)]
     });
@@ -139,7 +139,7 @@ describe("startExtractionPoller", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
+  test.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
     "never checks an extraction that is already %s, not even when the tab comes back (AC22)",
     async (status) => {
       const { fetchImpl, visibility } = setup({ initialStatus: status });
@@ -153,7 +153,7 @@ describe("startExtractionPoller", () => {
     }
   );
 
-  it("stops at failed and cancelled answers too (AC22)", async () => {
+  test("stops at failed and cancelled answers too (AC22)", async () => {
     const { fetchImpl, visibility } = setup({ answers: [json(ExtractionStatus.enum.failed)] });
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
@@ -164,7 +164,7 @@ describe("startExtractionPoller", () => {
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
-  it.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
+  test.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
     "stops after an answer of %s, even when the tab comes back (AC22)",
     async (status) => {
       const { fetchImpl, updates, visibility } = setup({ answers: [json(status)] });
@@ -179,7 +179,7 @@ describe("startExtractionPoller", () => {
     }
   );
 
-  it("started in a hidden tab, sends nothing until the tab is visible, then checks at once (AC23)", async () => {
+  test("started in a hidden tab, sends nothing until the tab is visible, then checks at once (AC23)", async () => {
     const visibility = new FakeDocument();
     visibility.hidden = true;
     const fetchImpl = vi.fn<typeof fetch>(() =>
@@ -204,7 +204,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("sends nothing while the tab is hidden, however long (AC23)", async () => {
+  test("sends nothing while the tab is hidden, however long (AC23)", async () => {
     const { fetchImpl, visibility, stop } = setup();
 
     visibility.setHidden(true);
@@ -214,7 +214,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("checks once at once when the tab is visible again, then every 3 s (AC23)", async () => {
+  test("checks once at once when the tab is visible again, then every 3 s (AC23)", async () => {
     const { fetchImpl, visibility, stop } = setup();
     visibility.setHidden(true);
     await vi.advanceTimersByTimeAsync(INTERVAL_MS * 5);
@@ -230,7 +230,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("schedules nothing when a check answers after the tab was hidden", async () => {
+  test("schedules nothing when a check answers after the tab was hidden", async () => {
     let answer: (response: Response) => void = () => undefined;
     const { fetchImpl, visibility, stop } = setup({
       answers: [() => new Promise<Response>((resolve) => (answer = resolve))]
@@ -246,7 +246,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("aborts a check in flight when the tab comes back, so only one chain runs", async () => {
+  test("aborts a check in flight when the tab comes back, so only one chain runs", async () => {
     const { fetchImpl, visibility, updates, stop } = setup({
       answers: [() => new Promise<Response>(() => undefined), json(ExtractionStatus.enum.running)]
     });
@@ -266,7 +266,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("reports unreachable on a 502 and on a failed request, keeps checking, and clears it on the next answer (AC29)", async () => {
+  test("reports unreachable on a 502 and on a failed request, keeps checking, and clears it on the next answer (AC29)", async () => {
     const { fetchImpl, updates, stop } = setup({
       answers: [
         statusCode(502),
@@ -288,7 +288,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("treats an answer that is not an extraction as unreachable", async () => {
+  test("treats an answer that is not an extraction as unreachable", async () => {
     const { updates, stop } = setup({ answers: [() => Promise.resolve(Response.json({ status: "weird" }))] });
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS);
@@ -297,7 +297,7 @@ describe("startExtractionPoller", () => {
     stop();
   });
 
-  it("stops and reports not found when the extraction disappears, e.g. its result expired (AC28)", async () => {
+  test("stops and reports not found when the extraction disappears, e.g. its result expired (AC28)", async () => {
     const { fetchImpl, updates } = setup({ answers: [statusCode(404)] });
 
     await vi.advanceTimersByTimeAsync(INTERVAL_MS * 5);
@@ -306,7 +306,7 @@ describe("startExtractionPoller", () => {
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
-  it("stop() aborts the request in flight, drops its answer and ignores later tab changes", async () => {
+  test("stop() aborts the request in flight, drops its answer and ignores later tab changes", async () => {
     let answer: (response: Response) => void = () => undefined;
     const { fetchImpl, visibility, updates, stop } = setup({
       answers: [() => new Promise<Response>((resolve) => (answer = resolve))]

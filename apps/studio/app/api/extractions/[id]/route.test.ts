@@ -1,7 +1,7 @@
 import { getGetExtractionMockHandler } from "@form-lens/api-client/mocks/extractions";
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
@@ -20,7 +20,7 @@ describe("GET /api/extractions/[id]", () => {
     resetLog();
   });
 
-  it("answers 200 with the extraction view and no-store", async () => {
+  test("answers 200 with the extraction view and no-store", async () => {
     const extraction = getExtractionResponseMock({ status: ExtractionStatus.enum.running });
     server.use(getGetExtractionMockHandler(onlyFor(extraction.id, extraction)));
 
@@ -31,7 +31,7 @@ describe("GET /api/extractions/[id]", () => {
     await expect(response.json()).resolves.toMatchObject({ id: extraction.id, status: ExtractionStatus.enum.running });
   });
 
-  it("answers 404 { notFound } for an unknown or expired extraction (AC28)", async () => {
+  test("answers 404 { notFound } for an unknown or expired extraction (AC28)", async () => {
     server.use(http.get(apiUrl("/v1/extractions/:id"), () => problem(404, { title: "Extraction not found" })));
 
     const response = await get("11111111-1111-4111-8111-111111111111");
@@ -41,7 +41,7 @@ describe("GET /api/extractions/[id]", () => {
     await expect(response.json()).resolves.toEqual({ notFound: true });
   });
 
-  it("answers 502 { unreachable } when the API does not answer (AC29)", async () => {
+  test("answers 502 { unreachable } when the API does not answer (AC29)", async () => {
     server.use(http.get(apiUrl("/v1/extractions/:id"), () => HttpResponse.error()));
 
     const response = await get("22222222-2222-4222-8222-222222222222");
@@ -51,7 +51,7 @@ describe("GET /api/extractions/[id]", () => {
     await expect(response.json()).resolves.toEqual({ unreachable: true });
   });
 
-  it("never passes on the API's own error text", async () => {
+  test("never passes on the API's own error text", async () => {
     server.use(
       http.get(apiUrl("/v1/extractions/:id"), () => problem(500, { detail: "sqlite3.OperationalError: locked" }))
     );

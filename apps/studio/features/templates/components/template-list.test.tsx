@@ -1,7 +1,7 @@
 import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { type TemplatesResult, TemplatesStatus } from "~/features/templates/types/templates-result";
 
@@ -23,7 +23,7 @@ function linkWithRel(html: string, rel: string): string {
 }
 
 describe("TemplateList", () => {
-  it("shows a fixed message, never text of the API, when the list is unavailable (AC11)", () => {
+  test("shows a fixed message, never text of the API, when the list is unavailable (AC11)", () => {
     const html = render({ status: TemplatesStatus.unavailable });
 
     expect(html).toContain("The forms could not be loaded");
@@ -31,7 +31,7 @@ describe("TemplateList", () => {
     expect(html).not.toContain("<ul");
   });
 
-  it("invites the user to create the first form when there are none (AC10)", () => {
+  test("invites the user to create the first form when there are none (AC10)", () => {
     const html = render(ok([], 0));
 
     expect(html).toContain("No forms yet");
@@ -39,7 +39,7 @@ describe("TemplateList", () => {
     expect(html).not.toContain('role="search"');
   });
 
-  it("says no forms match, and offers to clear the search, for a search with no result", () => {
+  test("says no forms match, and offers to clear the search, for a search with no result", () => {
     const html = render(ok([], 0), "łódź");
 
     expect(html).toContain("No forms match your search");
@@ -48,7 +48,7 @@ describe("TemplateList", () => {
     expect(html).not.toContain("No forms yet");
   });
 
-  it("lists a card per template with the count and a New form tile (AC6)", () => {
+  test("lists a card per template with the count and a New form tile (AC6)", () => {
     const templates = Array.from({ length: 3 }, () => getTemplateResponseMock({ description: "A form." }));
 
     const html = render(ok(templates, 3));
@@ -61,7 +61,7 @@ describe("TemplateList", () => {
     expect(html.match(/href="\/forms\/new"/g)).toHaveLength(1);
   });
 
-  it("counts a single form in the singular", () => {
+  test("counts a single form in the singular", () => {
     expect(
       render(
         ok(
@@ -72,18 +72,18 @@ describe("TemplateList", () => {
     ).toContain("1 form<");
   });
 
-  it("sends a page past the end back to the first page, keeping the search", () => {
+  test("sends a page past the end back to the first page, keeping the search", () => {
     const html = render(ok([], 30), "inv", 9);
 
     expect(html).toContain("There are no forms on this page");
     expect(html).toContain('href="/forms?q=inv"');
   });
 
-  it("sends a page past the end of an unfiltered list to the bare list", () => {
+  test("sends a page past the end of an unfiltered list to the bare list", () => {
     expect(render(ok([], 30), "", 9)).toContain('href="/forms"');
   });
 
-  it("shows a pager with a link to the next page and the search kept (AC9)", () => {
+  test("shows a pager with a link to the next page and the search kept (AC9)", () => {
     const html = render(
       ok(
         Array.from({ length: 12 }, () => getTemplateResponseMock()),
@@ -98,7 +98,7 @@ describe("TemplateList", () => {
     expect(html).not.toContain("Previous");
   });
 
-  it("links the middle page to the previous page, which for page 2 is the bare list, and to the next", () => {
+  test("links the middle page to the previous page, which for page 2 is the bare list, and to the next", () => {
     const html = render(
       ok(
         Array.from({ length: 12 }, () => getTemplateResponseMock()),
@@ -112,7 +112,7 @@ describe("TemplateList", () => {
     expect(linkWithRel(html, "next")).toContain('href="/forms?page=3"');
   });
 
-  it("shows no pager on the last page's next link and none when everything fits one page", () => {
+  test("shows no pager on the last page's next link and none when everything fits one page", () => {
     expect(
       render(
         ok(
@@ -143,11 +143,11 @@ describe("TemplateCard last-used date", () => {
     return render(ok([template], 1));
   }
 
-  it("says Never used for a template that was never used (AC7)", () => {
+  test("says Never used for a template that was never used (AC7)", () => {
     expect(card(null)).toContain("Never used");
   });
 
-  it.each([
+  test.each([
     ["2026-11-19T09:00:00Z", "Last used today"],
     ["2026-11-20T09:00:00Z", "Last used today"],
     ["2026-11-09T12:00:00Z", "Last used 10 days ago"],
@@ -157,7 +157,7 @@ describe("TemplateCard last-used date", () => {
     expect(card(lastUsedAt)).toContain(text);
   });
 
-  it("counts fields in the singular and the plural", () => {
+  test("counts fields in the singular and the plural", () => {
     expect(card(null, 1)).toContain("1 field<");
     expect(card(null, 0)).toContain("0 fields");
     expect(card(null, 4)).toContain("4 fields");

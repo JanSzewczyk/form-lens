@@ -97,10 +97,12 @@ api-check: openapi-check api-lint api-breaking schemathesis
 # an empty, clean audit. On Linux the lock pins torch and torchvision as `2.15.0+cpu`, a local version
 # that is not on PyPI, so pip-audit would skip them and still exit 0; sed drops the `+cpu` so the same
 # release on PyPI is audited (the advisories name the release, not the build).
+# CVE-2026-137940 (Pillow ImageMath divide/modulo crash, which nothing here calls) has no fixed release
+# yet: remove the --ignore-vuln once a Pillow newer than 13.0.0 is locked.
 audit:
 	set -o pipefail; uv export --locked --no-emit-project --all-groups --quiet \
 		| sed 's/+cpu / /' \
-		| $(PIP_AUDIT) --disable-pip -r /dev/stdin
+		| $(PIP_AUDIT) --disable-pip --ignore-vuln CVE-2026-137940 -r /dev/stdin
 
 # Downloads the pinned model for VLM_BACKEND (default mlx) into MODELS_PATH (default models/). Both
 # are read like the service reads them: the environment, then .env, then the defaults.

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test as it, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 const navigation = vi.hoisted(() => ({ pathname: "/jobs" }));
 
@@ -14,7 +14,7 @@ function breadcrumbsAt(pathname: string): string {
 }
 
 describe("AppBreadcrumbs on a job", () => {
-  it("shows Jobs as a link and the job id as the current page", () => {
+  test("shows Jobs as a link and the job id as the current page", () => {
     const id = "10000000-0000-4000-8000-000000000001";
     const html = breadcrumbsAt(`/jobs/${id}`);
 
@@ -22,7 +22,7 @@ describe("AppBreadcrumbs on a job", () => {
     expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${id}<`));
   });
 
-  it("adds no id crumb below a job", () => {
+  test("adds no id crumb below a job", () => {
     const html = breadcrumbsAt("/jobs/abc/more");
 
     expect(html).not.toContain(">abc<");

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { type APIRequestContext, expect, test as it, type Page } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
 /**
  * Happy paths of the Studio app shell: navigation, API status, and create → list → edit → delete of a form.
@@ -72,8 +72,8 @@ async function expectStableRowIds(page: Page) {
   expect(JSON.stringify(first)).not.toContain("DndDescribedBy");
 }
 
-it.describe("App shell", () => {
-  it("marks the current section in the side navigation (AC1)", async ({ page }) => {
+test.describe("App shell", () => {
+  test("marks the current section in the side navigation (AC1)", async ({ page }) => {
     await page.goto("/forms");
 
     const navigation = page.getByRole("navigation", { name: "Main navigation" });
@@ -89,7 +89,7 @@ it.describe("App shell", () => {
     await expect(navigation.getByRole("link", { name: "Forms" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  it("shows the state and the address of the API in the status box (AC3)", async ({ page, request }) => {
+  test("shows the state and the address of the API in the status box (AC3)", async ({ page, request }) => {
     const isReady = await isApiReady(request);
 
     await page.goto("/forms");
@@ -100,8 +100,8 @@ it.describe("App shell", () => {
   });
 });
 
-it.describe("Theme and phone width", () => {
-  it("keeps the theme the user chose after a reload (AC5)", async ({ page }) => {
+test.describe("Theme and phone width", () => {
+  test("keeps the theme the user chose after a reload (AC5)", async ({ page }) => {
     await page.goto("/forms");
     const toggle = page.getByRole("button", { name: /Click to switch to/ });
 
@@ -116,7 +116,7 @@ it.describe("Theme and phone width", () => {
     await expect(page.getByRole("button", { name: /Current: Dark theme/ })).toBeVisible();
   });
 
-  it("has no horizontal scroll on /forms at a phone width of 375 px (AC24)", async ({ page }) => {
+  test("has no horizontal scroll on /forms at a phone width of 375 px (AC24)", async ({ page }) => {
     await page.setViewportSize({ height: 800, width: 375 });
     await page.goto("/forms");
     await expect(page.getByRole("heading", { level: 1, name: "Forms" })).toBeVisible();
@@ -129,7 +129,7 @@ it.describe("Theme and phone width", () => {
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
 
-  it("collapses the navigation at a phone width (AC24)", async ({ page }) => {
+  test("collapses the navigation at a phone width (AC24)", async ({ page }) => {
     await page.setViewportSize({ height: 800, width: 375 });
     await page.goto("/forms");
 
@@ -142,18 +142,18 @@ it.describe("Theme and phone width", () => {
  * Compiler memoized the field rows so that they showed the message only after the next edit, and the Storybook tests,
  * which do not run the compiler, passed all the time. The editor needs no API until the form is valid.
  */
-it.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC15)", () => {
+test.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC15)", () => {
   async function addFieldWithKey(page: Page, number: number, key: string) {
     await page.getByRole("button", { name: number === 1 ? "Add first field" : "Add field" }).click();
     await page.getByLabel(`Key of field ${number}`).fill(key);
   }
 
-  it.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.goto("/forms/new");
     await page.getByLabel("Name", { exact: true }).fill("Invoice");
   });
 
-  it("names the duplicate key and focuses it (AC14)", async ({ page }) => {
+  test("names the duplicate key and focuses it (AC14)", async ({ page }) => {
     await addFieldWithKey(page, 1, "total");
     await addFieldWithKey(page, 2, "total");
 
@@ -164,7 +164,7 @@ it.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC
     await expect(page).toHaveURL(/\/forms\/new$/);
   });
 
-  it("points at a choice field with no allowed values (AC15)", async ({ page }) => {
+  test("points at a choice field with no allowed values (AC15)", async ({ page }) => {
     await addFieldWithKey(page, 1, "status");
     await page.getByRole("combobox", { name: "Type of field 1" }).click();
     await page.getByRole("option", { name: "Choice" }).click();
@@ -174,7 +174,7 @@ it.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC
     await expect(page.getByText("Add at least one allowed value")).toBeVisible();
   });
 
-  it("points at a key that breaks the format, and follows the key as it is corrected", async ({ page }) => {
+  test("points at a key that breaks the format, and follows the key as it is corrected", async ({ page }) => {
     await addFieldWithKey(page, 1, "Bad Key");
 
     await page.getByRole("button", { name: "Create form" }).click();
@@ -184,7 +184,7 @@ it.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC
     await expect(page.getByText(/Use lower case letters/)).toBeHidden();
   });
 
-  it("points at a minimum above the maximum", async ({ page }) => {
+  test("points at a minimum above the maximum", async ({ page }) => {
     await addFieldWithKey(page, 1, "amount");
     await page.getByRole("combobox", { name: "Type of field 1" }).click();
     await page.getByRole("option", { exact: true, name: "Number" }).click();
@@ -197,7 +197,7 @@ it.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC
     await expect(page.getByText("The minimum is above the maximum")).toBeVisible();
   });
 
-  it("points at a missing key, then shows the next refusal and not the previous one", async ({ page }) => {
+  test("points at a missing key, then shows the next refusal and not the previous one", async ({ page }) => {
     await page.getByRole("button", { name: "Add first field" }).click();
     await page.getByRole("button", { name: "Create form" }).click();
     await expect(page.getByText("Enter a key for this field")).toBeVisible();
@@ -212,29 +212,29 @@ it.describe("Form editor refuses a submit with a message at once (AC13, AC14, AC
   });
 });
 
-it.describe("Forms", () => {
+test.describe("Forms", () => {
   // One browser runs the flow: the browsers would create and delete forms in the same API at the same time.
-  it.describe.configure({ mode: "serial" });
+  test.describe.configure({ mode: "serial" });
 
   // Probed once: an API that goes away in the middle of the flow fails the test that needs it, it does not skip it.
   let hasApi = false;
 
-  it.beforeAll(async ({ request }) => {
+  test.beforeAll(async ({ request }) => {
     hasApi = await isApiReady(request);
   });
 
-  it.beforeEach(({ browserName }, testInfo) => {
+  test.beforeEach(({ browserName }, testInfo) => {
     testInfo.skip(browserName !== "chromium", "the flow runs in one browser");
     testInfo.skip(!hasApi, `no API answers at ${API_URL}; the form flow is manual then`);
   });
 
-  it.afterAll(async ({ request }) => {
+  test.afterAll(async ({ request }) => {
     if (hasApi) {
       await deleteFormsCreatedByRun(request);
     }
   });
 
-  it("answers 404 with the not-found page for a form that does not exist (AC21)", async ({ page }) => {
+  test("answers 404 with the not-found page for a form that does not exist (AC21)", async ({ page }) => {
     const response = await page.goto(`/forms/${randomUUID()}/edit`);
 
     expect(response?.status()).toBe(404);
@@ -242,7 +242,7 @@ it.describe("Forms", () => {
     await expect(page.getByRole("link", { name: "Back to Forms" })).toHaveAttribute("href", "/forms");
   });
 
-  it("shows the message of the API, and drops it when the next submit is refused here (AC19)", async ({ page }) => {
+  test("shows the message of the API, and drops it when the next submit is refused here (AC19)", async ({ page }) => {
     await page.goto("/forms/new");
     await page.getByLabel("Name", { exact: true }).fill(`${FORM_NAME} rejected`);
     await page.getByRole("button", { name: "Add first field" }).click();
@@ -263,7 +263,7 @@ it.describe("Forms", () => {
     await expect(banner).toBeHidden();
   });
 
-  it("creates a form and lists it (AC12)", async ({ page }) => {
+  test("creates a form and lists it (AC12)", async ({ page }) => {
     await page.goto("/forms");
     await page.getByRole("link", { name: "New form" }).first().click();
     await expect(page).toHaveURL(/\/forms\/new$/);
@@ -283,7 +283,7 @@ it.describe("Forms", () => {
     await expect(card).toContainText("Never used");
   });
 
-  it("edits the form and lists the new data (AC18)", async ({ page }) => {
+  test("edits the form and lists the new data (AC18)", async ({ page }) => {
     await page.goto(`/forms?q=${encodeURIComponent(FORM_NAME)}`);
     await page.getByRole("link", { name: `Edit ${FORM_NAME}` }).click();
 
@@ -310,7 +310,7 @@ it.describe("Forms", () => {
     await expect(page.getByText("Version 2.")).toBeVisible();
   });
 
-  it("keeps the form when the delete is cancelled, removes it when confirmed (AC20)", async ({ page }) => {
+  test("keeps the form when the delete is cancelled, removes it when confirmed (AC20)", async ({ page }) => {
     await page.goto(`/forms?q=${encodeURIComponent(FORM_NAME_EDITED)}`);
     await page.getByRole("link", { name: `Edit ${FORM_NAME_EDITED}` }).click();
     await expect(page.getByRole("heading", { name: "Edit form" })).toBeVisible();
@@ -337,16 +337,16 @@ it.describe("Forms", () => {
   });
 });
 
-it.describe("Loading skeleton of the forms list", () => {
+test.describe("Loading skeleton of the forms list", () => {
   const SKELETON_LABEL = "Loading forms";
 
-  it("is part of the /forms response, as a control that the check below can fail", async ({ request }) => {
+  test("is part of the /forms response, as a control that the check below can fail", async ({ request }) => {
     const html = await (await request.get("/forms")).text();
 
     expect(html).toContain(`aria-label="${SKELETON_LABEL}"`);
   });
 
-  it("is not part of the /forms/new response", async ({ request }) => {
+  test("is not part of the /forms/new response", async ({ request }) => {
     const response = await request.get("/forms/new");
 
     expect(response.status()).toBe(200);

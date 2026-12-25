@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TOAST_COOKIE_MAX_AGE, TOAST_COOKIE_NAME } from "~/lib/toast/constants";
 import { ToastType } from "~/lib/toast/types";
@@ -23,7 +23,7 @@ describe("setToastCookie", () => {
     vi.unstubAllEnvs();
   });
 
-  it("writes the message and a success type under the toast cookie name", async () => {
+  test("writes the message and a success type under the toast cookie name", async () => {
     const setToastCookie = await loadSetToastCookie();
 
     await setToastCookie("Form created");
@@ -34,7 +34,7 @@ describe("setToastCookie", () => {
     expect(JSON.parse(value)).toEqual({ message: "Form created", type: ToastType.success });
   });
 
-  it("writes the type it is given", async () => {
+  test("writes the type it is given", async () => {
     const setToastCookie = await loadSetToastCookie();
 
     await setToastCookie("Something is off", ToastType.warning);
@@ -43,7 +43,7 @@ describe("setToastCookie", () => {
     expect(JSON.parse(value)).toEqual({ message: "Something is off", type: ToastType.warning });
   });
 
-  it("lets the browser read and clear it, keeps it to the whole site and expires it quickly", async () => {
+  test("lets the browser read and clear it, keeps it to the whole site and expires it quickly", async () => {
     const setToastCookie = await loadSetToastCookie();
 
     await setToastCookie("Form saved");
@@ -52,7 +52,7 @@ describe("setToastCookie", () => {
     expect(options).toMatchObject({ httpOnly: false, maxAge: TOAST_COOKIE_MAX_AGE, path: "/", sameSite: "lax" });
   });
 
-  it("marks the cookie secure only in production", async () => {
+  test("marks the cookie secure only in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const inProduction = await loadSetToastCookie();
     await inProduction("Form saved");

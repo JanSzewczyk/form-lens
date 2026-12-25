@@ -1,7 +1,7 @@
 import { getFieldSpecMock, getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import { getGetTemplateMockHandler } from "@form-lens/api-client/mocks/templates";
 import * as React from "react";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TemplateEditor } from "~/features/templates/components/template-editor";
 import { templateFormValuesBuilder } from "~/features/templates/test/builders/template-form-values.builder";
@@ -82,34 +82,34 @@ beforeEach(() => {
 });
 
 describe("the edit page (AC21, AC17, AC18, AC20)", () => {
-  it("shows the not-found page for an id the API does not know (404)", async () => {
+  test("shows the not-found page for an id the API does not know (404)", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => problem(404, { title: "Template not found" })));
 
     await expect(EditFormPage(params("11111111-1111-4111-8111-111111111111"))).rejects.toThrow("NEXT_NOT_FOUND");
     expect(navigation.notFound).toHaveBeenCalledOnce();
   });
 
-  it("shows the not-found page for an id that is not a template id (422)", async () => {
+  test("shows the not-found page for an id that is not a template id (422)", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => problem(422, { title: "Request validation failed" })));
 
     await expect(EditFormPage(params("not-an-id"))).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("sends a down API to the error page, not to the not-found page", async () => {
+  test("sends a down API to the error page, not to the not-found page", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => problem(503, { title: "Service not ready" })));
 
     await expect(EditFormPage(params("22222222-2222-4222-8222-222222222222"))).rejects.toThrow(/Failed to load/);
     expect(navigation.notFound).not.toHaveBeenCalled();
   });
 
-  it("sends an unreachable API to the error page, not to the not-found page", async () => {
+  test("sends an unreachable API to the error page, not to the not-found page", async () => {
     server.use(http.get(apiUrl("/v1/templates/:id"), () => HttpResponse.error()));
 
     await expect(EditFormPage(params("33333333-3333-4333-8333-333333333333"))).rejects.toThrow(/Failed to load/);
     expect(navigation.notFound).not.toHaveBeenCalled();
   });
 
-  it("fills the editor with every property of the stored template (AC17)", async () => {
+  test("fills the editor with every property of the stored template (AC17)", async () => {
     apiHasTemplate();
 
     const page = await EditFormPage(params("44444444-4444-4444-8444-444444444444"));
@@ -138,7 +138,7 @@ describe("the edit page (AC21, AC17, AC18, AC20)", () => {
     );
   });
 
-  it("binds Save and Delete to the template of the URL, not to another one", async () => {
+  test("binds Save and Delete to the template of the URL, not to another one", async () => {
     const id = "55555555-5555-4555-8555-555555555555";
     apiHasTemplate();
     const editor = findEditor(await EditFormPage(params(id)));
@@ -154,7 +154,7 @@ describe("the edit page (AC21, AC17, AC18, AC20)", () => {
     expect(actions.createTemplate).not.toHaveBeenCalled();
   });
 
-  it("titles the tab with the name of the form, and falls back when there is none", async () => {
+  test("titles the tab with the name of the form, and falls back when there is none", async () => {
     apiHasTemplate();
     await expect(generateMetadata(params("66666666-6666-4666-8666-666666666666"))).resolves.toEqual({
       title: "Edit VAT invoice"

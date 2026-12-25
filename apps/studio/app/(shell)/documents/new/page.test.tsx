@@ -6,7 +6,7 @@ import {
 } from "@form-lens/api-client/mocks/templates";
 import type { TemplateResponse } from "@form-lens/api-client/schemas/template-response";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, onlyFor, problem, server } from "~/tests/unit/msw/server";
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 describe("New document page", () => {
-  it("shows Choose form with a card per form when no template is chosen (AC1)", async () => {
+  test("shows Choose form with a card per form when no template is chosen (AC1)", async () => {
     const forms = Array.from({ length: 2 }, () => getTemplateResponseMock());
     server.use(
       getListTemplatesMockHandler(
@@ -66,7 +66,7 @@ describe("New document page", () => {
     expect(html).toContain('aria-current="step"');
   });
 
-  it("sends the search to the API and keeps it in the box (AC2)", async () => {
+  test("sends the search to the API and keeps it in the box (AC2)", async () => {
     const searched: Array<string | null> = [];
     server.use(
       getListTemplatesMockHandler(({ request }) => {
@@ -87,7 +87,7 @@ describe("New document page", () => {
     expect(html).toContain('value="invoice"');
   });
 
-  it("shows the Upload step with the chosen form, its fields and the build-time size limit (AC5, AC6, AC12)", async () => {
+  test("shows the Upload step with the chosen form, its fields and the build-time size limit (AC5, AC6, AC12)", async () => {
     const template = getTemplateResponseMock({
       fields: Array.from({ length: 8 }, () => getFieldSpecMock()),
       id: TEMPLATE_ID,
@@ -106,7 +106,7 @@ describe("New document page", () => {
     }
   });
 
-  it("says the form was not found and links back to Choose form (AC8)", async () => {
+  test("says the form was not found and links back to Choose form (AC8)", async () => {
     server.use(http.get(apiUrl(`/v1/templates/${TEMPLATE_ID}`), () => problem(404)));
 
     const html = await renderPage({ template: TEMPLATE_ID });
@@ -117,12 +117,12 @@ describe("New document page", () => {
     expect(getTemplateRequest).toHaveBeenCalledWith(TEMPLATE_ID);
   });
 
-  it("throws to the error page when the API is down on the Upload step", async () => {
+  test("throws to the error page when the API is down on the Upload step", async () => {
     server.use(http.get(apiUrl(`/v1/templates/${TEMPLATE_ID}`), () => HttpResponse.error()));
 
     await expect(renderPage({ template: TEMPLATE_ID })).rejects.toThrow("Failed to load the form");
   });
-  it.each([
+  test.each([
     ["a server error", () => problem(500)],
     ["a form of an unexpected shape", () => HttpResponse.json({ id: TEMPLATE_ID, name: "VAT invoice" })]
   ])(
@@ -134,7 +134,7 @@ describe("New document page", () => {
     }
   );
 
-  it("lets the user page through every form, keeping the search (AC2, AC4)", async () => {
+  test("lets the user page through every form, keeping the search (AC2, AC4)", async () => {
     const forms = Array.from({ length: 13 }, () => getTemplateResponseMock());
     const asked = servePagedForms(forms);
 
@@ -151,7 +151,7 @@ describe("New document page", () => {
     expect(listed).toEqual(forms.map((form) => form.id));
   });
 
-  it.each([["abc"], ["0"], ["-3"]])("reads page %s as the first page", async (page) => {
+  test.each([["abc"], ["0"], ["-3"]])("reads page %s as the first page", async (page) => {
     const asked = servePagedForms(Array.from({ length: 3 }, () => getTemplateResponseMock()));
 
     await renderPage({ page });
@@ -159,7 +159,7 @@ describe("New document page", () => {
     expect(asked[0]?.offset).toBe("0");
   });
 
-  it("does not show a page past the last one as an empty list (stricter reading of AC4)", async () => {
+  test("does not show a page past the last one as an empty list (stricter reading of AC4)", async () => {
     servePagedForms(Array.from({ length: 13 }, () => getTemplateResponseMock()));
 
     const html = await renderPage({ page: "99" });
@@ -167,7 +167,7 @@ describe("New document page", () => {
     expect(html).not.toContain("Page 99 of 2");
   });
 
-  it.each([["not-a-uuid"], ["../extractions"], ["..%2Fextractions"], [`${TEMPLATE_ID}/../../extractions`]])(
+  test.each([["not-a-uuid"], ["../extractions"], ["..%2Fextractions"], [`${TEMPLATE_ID}/../../extractions`]])(
     "says the form was not found for the id %s and never sends it to the API (AC8)",
     async (templateId) => {
       const html = await renderPage({ template: templateId });
@@ -179,7 +179,7 @@ describe("New document page", () => {
     }
   );
 
-  it.each([
+  test.each([
     ["a UUIDv7 as the API creates it", UUID_V7],
     ["an upper-case UUID", UUID_V7.toUpperCase()]
   ])("loads the form for %s (AC5, AC8)", async (_case, templateId) => {
@@ -193,7 +193,7 @@ describe("New document page", () => {
     expect(html).not.toContain("Form not found");
   });
 
-  it("trims the spaces around a UUID before loading the form (AC8)", async () => {
+  test("trims the spaces around a UUID before loading the form (AC8)", async () => {
     const template = getTemplateResponseMock({ id: TEMPLATE_ID, name: "VAT invoice" });
     server.use(getGetTemplateMockHandler(onlyFor(TEMPLATE_ID, template)));
 
@@ -203,7 +203,7 @@ describe("New document page", () => {
     expect(html).toContain("Start analysis");
   });
 
-  it.each([[""], ["   "]])(
+  test.each([[""], ["   "]])(
     "shows Choose form for the empty template %j and loads no form (AC1, AC8)",
     async (templateId) => {
       const forms = Array.from({ length: 2 }, () => getTemplateResponseMock());
@@ -223,7 +223,7 @@ describe("New document page", () => {
     }
   );
 
-  it("reads only the first of repeated template values: a UUID first loads the form (AC8)", async () => {
+  test("reads only the first of repeated template values: a UUID first loads the form (AC8)", async () => {
     const template = getTemplateResponseMock({ id: TEMPLATE_ID, name: "VAT invoice" });
     server.use(getGetTemplateMockHandler(onlyFor(TEMPLATE_ID, template)));
 
@@ -234,14 +234,14 @@ describe("New document page", () => {
     expect(html).toContain("Start analysis");
   });
 
-  it("reads only the first of repeated template values: a path first is never sent (AC8)", async () => {
+  test("reads only the first of repeated template values: a path first is never sent (AC8)", async () => {
     const html = await renderPage({ template: ["../extractions", TEMPLATE_ID] });
 
     expect(html).toContain("Form not found");
     expect(getTemplateRequest).not.toHaveBeenCalled();
   });
 
-  it.each([
+  test.each([
     [`${TEMPLATE_ID}?limit=1`],
     [`${TEMPLATE_ID}#x`],
     [`${TEMPLATE_ID}\u0000`],

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { type APIRequestContext, expect, test as it } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 
 /**
  * Happy path of the new document flow: Use form on a Forms card → Upload → Start analysis → the status page follows
@@ -152,41 +152,41 @@ async function watchApiStatus(request: APIRequestContext, extractionId: string):
   return firstSeen;
 }
 
-it.describe("New document", () => {
+test.describe("New document", () => {
   // One browser runs the flow: the browsers would queue extractions in the same API at the same time.
-  it.describe.configure({ mode: "serial" });
+  test.describe.configure({ mode: "serial" });
 
   // Probed once: an API that goes away in the middle of the flow fails the test, it does not skip it.
   let hasApi = false;
   let templateId: string | null = null;
 
-  it.beforeAll(async ({ browserName, request }) => {
+  test.beforeAll(async ({ browserName, request }) => {
     hasApi = await isApiReady(request);
     if (hasApi && browserName === "chromium") {
       templateId = await createForm(request);
     }
   });
 
-  it.beforeEach(({ browserName }, testInfo) => {
+  test.beforeEach(({ browserName }, testInfo) => {
     testInfo.skip(browserName !== "chromium", "the flow runs in one browser");
     testInfo.skip(!hasApi, `no API answers at ${API_URL}; the new document flow is manual then`);
   });
 
-  it.afterAll(async ({ request }) => {
+  test.afterAll(async ({ request }) => {
     if (templateId !== null) {
       await request.delete(`${API_URL}/v1/templates/${templateId}`);
     }
   });
 
-  it("reads a document from Use form to the results, live (AC6, AC14, AC21, AC24)", async ({
+  test("reads a document from Use form to the results, live (AC6, AC14, AC21, AC24)", async ({
     page,
     request
   }, testInfo) => {
-    it.setTimeout(90_000);
+    test.setTimeout(90_000);
     const formId = templateId ?? "";
     expect(formId).not.toBe("");
 
-    await it.step("Use form opens the Upload step with the form selected (AC6)", async () => {
+    await test.step("Use form opens the Upload step with the form selected (AC6)", async () => {
       await page.goto(`/forms?q=${encodeURIComponent(FORM_NAME)}`);
       const card = page.getByRole("listitem").filter({ hasText: FORM_NAME });
       await card.getByRole("link", { name: "Use form" }).click();
@@ -200,7 +200,7 @@ it.describe("New document", () => {
 
     let extractionId = "";
 
-    await it.step("Start analysis lands on the status page of the new extraction (AC14)", async () => {
+    await test.step("Start analysis lands on the status page of the new extraction (AC14)", async () => {
       await page.getByLabel("Document to analyse").setInputFiles({
         buffer: PDF,
         mimeType: "application/pdf",
@@ -218,7 +218,7 @@ it.describe("New document", () => {
       await expect(page.getByRole("heading", { level: 2, name: PENDING_HEADLINE })).toBeVisible();
     });
 
-    await it.step("The status moves to completed without a reload, each change within one 3 s poll plus the request in flight (AC21)", async () => {
+    await test.step("The status moves to completed without a reload, each change within one 3 s poll plus the request in flight (AC21)", async () => {
       const marker = randomUUID();
       await page.evaluate(
         ({ headlines, marker }) => {
@@ -296,7 +296,7 @@ it.describe("New document", () => {
       }
     });
 
-    await it.step("The Results panel lists every field in form order, and the stepper shows Done (AC24)", async () => {
+    await test.step("The Results panel lists every field in form order, and the stepper shows Done (AC24)", async () => {
       const rows = page.getByRole("list", { name: "Results" }).getByRole("listitem");
       await expect(rows).toHaveText(
         FIELDS.map(({ name, shown }) => new RegExp(`^${escapeRegExp(name)}${escapeRegExp(shown ?? "Not found")}$`))

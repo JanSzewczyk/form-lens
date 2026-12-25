@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ApiHealthStatus } from "~/lib/api-health-types";
 import { resetLog } from "~/tests/unit/mock-logger";
@@ -17,7 +17,7 @@ describe("GET /api/formlens-status when the health check misbehaves", () => {
     checkApiHealth.mockReset();
   });
 
-  it("answers unavailable with 200 and no-store, instead of throwing, when the health check rejects", async () => {
+  test("answers unavailable with 200 and no-store, instead of throwing, when the health check rejects", async () => {
     checkApiHealth.mockRejectedValue(new Error("boom"));
 
     const response = await GET();

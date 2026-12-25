@@ -1,7 +1,7 @@
 import { getGetReadinessMockHandler, getGetReadinessResponseMock } from "@form-lens/api-client/mocks/health";
 import { SidebarProvider } from "@szum-tech/design-system";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { resetLog } from "~/tests/unit/mock-logger";
 import { apiUrl, HttpResponse, http, problem, server } from "~/tests/unit/msw/server";
 
@@ -22,7 +22,7 @@ describe("ApiStatus (server-rendered first state)", () => {
     connection.mockResolvedValue(undefined);
   });
 
-  it("renders API connected with the host when the API is ready (AC3)", async () => {
+  test("renders API connected with the host when the API is ready (AC3)", async () => {
     server.use(getGetReadinessMockHandler());
 
     const html = renderToStaticMarkup(<SidebarProvider>{await ApiStatus()}</SidebarProvider>);
@@ -32,7 +32,7 @@ describe("ApiStatus (server-rendered first state)", () => {
     expect(html).not.toContain("API unavailable");
   });
 
-  it("renders API unavailable with the host when the API is not ready (AC3)", async () => {
+  test("renders API unavailable with the host when the API is not ready (AC3)", async () => {
     server.use(http.get(apiUrl("/health/ready"), () => problem(503)));
 
     const html = renderToStaticMarkup(<SidebarProvider>{await ApiStatus()}</SidebarProvider>);
@@ -42,7 +42,7 @@ describe("ApiStatus (server-rendered first state)", () => {
     expect(html).not.toContain("API connected");
   });
 
-  it("opts into per-request rendering before it asks the API", async () => {
+  test("opts into per-request rendering before it asks the API", async () => {
     const asked: Array<number> = [];
     server.use(
       http.get(apiUrl("/health/ready"), () => {
@@ -59,7 +59,7 @@ describe("ApiStatus (server-rendered first state)", () => {
 });
 
 describe("ApiStatusFallback", () => {
-  it("says the API is being checked, without claiming a state", () => {
+  test("says the API is being checked, without claiming a state", () => {
     const html = renderToStaticMarkup(<ApiStatusFallback />);
 
     expect(html).toContain("Checking API");

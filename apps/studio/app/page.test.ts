@@ -1,4 +1,4 @@
-import { describe, expect, test as it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import Home from "./page";
 
@@ -16,7 +16,7 @@ function catchRedirect(run: () => unknown): { digest: string } {
 }
 
 describe("/ (Home)", () => {
-  it("redirects to /forms", () => {
+  test("redirects to /forms", () => {
     const { digest } = catchRedirect(() => Home());
 
     expect(digest).toMatch(/^NEXT_REDIRECT;/);

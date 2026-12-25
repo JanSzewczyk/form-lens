@@ -2,7 +2,7 @@ import { ApiFailure } from "@form-lens/api-client";
 import { getTemplateResponseMock } from "@form-lens/api-client/mocks/model";
 import { getListTemplatesMockHandler, getListTemplatesResponseMock } from "@form-lens/api-client/mocks/templates";
 import type * as React from "react";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TemplateList } from "~/features/templates/components/template-list";
 import { log, resetLog } from "~/tests/unit/mock-logger";
@@ -41,37 +41,37 @@ describe("FormsPage search params", () => {
     );
   });
 
-  it("loads the first page without a search when the URL has no params", async () => {
+  test("loads the first page without a search when the URL has no params", async () => {
     await expect(queryOf({})).resolves.toEqual({ offset: "0", search: null });
   });
 
-  it("passes a trimmed search and the page number", async () => {
+  test("passes a trimmed search and the page number", async () => {
     await expect(queryOf({ page: "3", q: "  invoice " })).resolves.toEqual({ offset: "24", search: "invoice" });
   });
 
-  it.each(["0", "abc", "-2", "1.5"])("falls back to page 1 for the page %s", async (page) => {
+  test.each(["0", "abc", "-2", "1.5"])("falls back to page 1 for the page %s", async (page) => {
     await expect(queryOf({ page })).resolves.toEqual({ offset: "0", search: null });
   });
 
-  it("cuts a search to the 100 characters the API accepts", async () => {
+  test("cuts a search to the 100 characters the API accepts", async () => {
     await expect(queryOf({ q: "a".repeat(150) })).resolves.toEqual({ offset: "0", search: "a".repeat(100) });
   });
 
-  it("uses the first value of a repeated parameter", async () => {
+  test("uses the first value of a repeated parameter", async () => {
     await expect(queryOf({ q: ["invoice", "lease"] })).resolves.toEqual({ offset: "0", search: "invoice" });
   });
 
-  it("keeps the offset of a huge page number inside what the API accepts, so the list is not reported as down", async () => {
+  test("keeps the offset of a huge page number inside what the API accepts, so the list is not reported as down", async () => {
     const { offset } = await queryOf({ page: "999999999" });
 
     expect(Number(offset)).toBeLessThanOrEqual(2 ** 31 - 1);
   });
 
-  it("treats a whitespace-only search as no search", async () => {
+  test("treats a whitespace-only search as no search", async () => {
     await expect(queryOf({ q: "   " })).resolves.toEqual({ offset: "0", search: null });
   });
 
-  it("still renders when the API refuses the request", async () => {
+  test("still renders when the API refuses the request", async () => {
     server.use(http.get(apiUrl("/v1/templates"), () => problem(500)));
 
     await expect(renderPage({})).resolves.toBeDefined();
@@ -93,7 +93,7 @@ describe("FormsPage list state", () => {
     resetLog();
   });
 
-  it("gives the list the items, the total and the page size of a 200", async () => {
+  test("gives the list the items, the total and the page size of a 200", async () => {
     const templates = Array.from({ length: 2 }, () => getTemplateResponseMock());
     server.use(
       getListTemplatesMockHandler(getListTemplatesResponseMock({ items: templates, limit: 12, offset: 0, total: 41 }))
@@ -102,7 +102,7 @@ describe("FormsPage list state", () => {
     await expect(listProps()).resolves.toMatchObject({ result: { pageSize: 12, status: "ok", templates, total: 41 } });
   });
 
-  it("gives the list an unavailable state without the API's own text, and logs it with its status code", async () => {
+  test("gives the list an unavailable state without the API's own text, and logs it with its status code", async () => {
     server.use(http.get(apiUrl("/v1/templates"), () => problem(422, { title: "Unprocessable content: secret-table" })));
 
     const props = await listProps();
@@ -112,7 +112,7 @@ describe("FormsPage list state", () => {
     expect(log.warn).toHaveBeenCalledOnce();
   });
 
-  it("logs an unreachable API once, with the error", async () => {
+  test("logs an unreachable API once, with the error", async () => {
     server.use(http.get(apiUrl("/v1/templates"), () => HttpResponse.error()));
 
     const props = await listProps();

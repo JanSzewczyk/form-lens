@@ -1,6 +1,6 @@
 import { ApiFailure } from "@form-lens/api-client";
 import { getCreateTemplateResponseMock, getReplaceTemplateResponseMock } from "@form-lens/api-client/mocks/templates";
-import { beforeEach, describe, expect, test as it, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   fieldValuesBuilder,
   templateFormValuesBuilder
@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 
 describe("createTemplate", () => {
-  it("stores the template, revalidates the list, leaves the toast and redirects to /forms (AC12)", async () => {
+  test("stores the template, revalidates the list, leaves the toast and redirects to /forms (AC12)", async () => {
     const received = apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(createTemplate(form.one())).rejects.toThrow("NEXT_REDIRECT:/forms");
@@ -88,7 +88,7 @@ describe("createTemplate", () => {
     );
   });
 
-  it("gives the API request a timeout", async () => {
+  test("gives the API request a timeout", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
@@ -97,7 +97,7 @@ describe("createTemplate", () => {
     expect(timeout).toHaveBeenCalledWith(10_000);
   });
 
-  it("refuses an input that breaks the schema without calling the API or leaving a toast (AC13)", async () => {
+  test("refuses an input that breaks the schema without calling the API or leaving a toast (AC13)", async () => {
     const result = await createTemplate(form.one({ overrides: { fields: [], name: "" } }));
 
     expect(result).toMatchObject({
@@ -109,7 +109,7 @@ describe("createTemplate", () => {
     expect(next.setToastCookie).not.toHaveBeenCalled();
   });
 
-  it("refuses duplicate keys and a choice without values on the server too (AC14, AC15)", async () => {
+  test("refuses duplicate keys and a choice without values on the server too (AC14, AC15)", async () => {
     const result = await createTemplate(
       form.one({
         overrides: {
@@ -128,7 +128,7 @@ describe("createTemplate", () => {
     });
   });
 
-  it("returns the API's message and field errors and does not redirect when the API rejects the save (AC19)", async () => {
+  test("returns the API's message and field errors and does not redirect when the API rejects the save (AC19)", async () => {
     apiAnswers("post", LIST, 422, {
       errors: [
         { loc: ["body", "fields", 0, "name"], msg: "String should match pattern", type: "string_pattern_mismatch" }
@@ -151,7 +151,7 @@ describe("createTemplate", () => {
     expect(log.withMetadata).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 422 }));
   });
 
-  it("answers an unreachable API with a message, logs the raw error and keeps the input", async () => {
+  test("answers an unreachable API with a message, logs the raw error and keeps the input", async () => {
     apiIsUnreachable("post", LIST);
 
     const result = await createTemplate(form.one());
@@ -166,7 +166,7 @@ describe("createTemplate", () => {
 });
 
 describe("updateTemplate", () => {
-  it("replaces the template, leaves the toast and redirects to /forms (AC18)", async () => {
+  test("replaces the template, leaves the toast and redirects to /forms (AC18)", async () => {
     const received = apiAnswers("put", ITEM(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
 
     await expect(updateTemplate(TEMPLATE_ID, form.one())).rejects.toThrow("NEXT_REDIRECT:/forms");
@@ -176,7 +176,7 @@ describe("updateTemplate", () => {
     expect(next.setToastCookie).toHaveBeenCalledWith("Form saved");
   });
 
-  it("reports a template deleted elsewhere as not found (edge case)", async () => {
+  test("reports a template deleted elsewhere as not found (edge case)", async () => {
     apiAnswers("put", ITEM(TEMPLATE_ID), 404, { status: 404, title: "Template not found" });
 
     const result = await updateTemplate(TEMPLATE_ID, form.one());
@@ -186,7 +186,7 @@ describe("updateTemplate", () => {
     expect(next.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refuses an invalid input without calling the API", async () => {
+  test("refuses an invalid input without calling the API", async () => {
     const result = await updateTemplate(TEMPLATE_ID, form.one({ overrides: { name: "" } }));
 
     expect(result.kind).toBe("validation");
@@ -194,7 +194,7 @@ describe("updateTemplate", () => {
 });
 
 describe("deleteTemplate", () => {
-  it("removes the template, leaves the toast and redirects to /forms (AC20)", async () => {
+  test("removes the template, leaves the toast and redirects to /forms (AC20)", async () => {
     const received = apiAnswers("delete", ITEM(TEMPLATE_ID), 204);
 
     await expect(deleteTemplate(TEMPLATE_ID)).rejects.toThrow("NEXT_REDIRECT:/forms");
@@ -204,14 +204,14 @@ describe("deleteTemplate", () => {
     expect(next.setToastCookie).toHaveBeenCalledWith("Form deleted");
   });
 
-  it("reports a template deleted elsewhere as not found (edge case)", async () => {
+  test("reports a template deleted elsewhere as not found (edge case)", async () => {
     apiAnswers("delete", ITEM(TEMPLATE_ID), 404, { status: 404, title: "Template not found" });
 
     await expect(deleteTemplate(TEMPLATE_ID)).resolves.toMatchObject({ kind: "not-found", success: false });
     expect(next.redirect).not.toHaveBeenCalled();
   });
 
-  it("does not redirect or revalidate when the API fails on a delete", async () => {
+  test("does not redirect or revalidate when the API fails on a delete", async () => {
     apiAnswers("delete", ITEM(TEMPLATE_ID), 500, { status: 500, title: "Internal Server Error" });
 
     await expect(deleteTemplate(TEMPLATE_ID)).resolves.toMatchObject({ kind: "unavailable", success: false });
@@ -220,7 +220,7 @@ describe("deleteTemplate", () => {
     expect(next.setToastCookie).not.toHaveBeenCalled();
   });
 
-  it("does not redirect when the API cannot be reached on a delete", async () => {
+  test("does not redirect when the API cannot be reached on a delete", async () => {
     apiIsUnreachable("delete", ITEM(TEMPLATE_ID));
 
     await expect(deleteTemplate(TEMPLATE_ID)).resolves.toMatchObject({ kind: "unavailable", success: false });
@@ -229,7 +229,7 @@ describe("deleteTemplate", () => {
 });
 
 describe("updateTemplate when the API rejects the save (AC19)", () => {
-  it("returns the API's field messages, keeps the user on the form and does not revalidate or redirect", async () => {
+  test("returns the API's field messages, keeps the user on the form and does not revalidate or redirect", async () => {
     apiAnswers("put", ITEM(TEMPLATE_ID), 422, {
       errors: [
         { loc: ["body", "name"], msg: "String should have at most 100 characters", type: "string_too_long" },
@@ -254,7 +254,7 @@ describe("updateTemplate when the API rejects the save (AC19)", () => {
     expect(next.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("shows the detail of an invalid-template answer next to the English text", async () => {
+  test("shows the detail of an invalid-template answer next to the English text", async () => {
     apiAnswers("put", ITEM(TEMPLATE_ID), 422, {
       detail: "Field total: allowed_values repeats a value",
       status: 422,
@@ -272,7 +272,7 @@ describe("updateTemplate when the API rejects the save (AC19)", () => {
 describe("answers of the API that are not a field problem", () => {
   const SECRET = "postgres://admin:hunter2@10.0.0.5/formlens";
 
-  it("keeps the raw text of a 5xx out of the message and logs it with the status", async () => {
+  test("keeps the raw text of a 5xx out of the message and logs it with the status", async () => {
     apiAnswers("put", ITEM(TEMPLATE_ID), 500, { detail: SECRET, status: 500, title: "Internal Server Error" });
 
     const result = await updateTemplate(TEMPLATE_ID, form.one());
@@ -283,7 +283,7 @@ describe("answers of the API that are not a field problem", () => {
     expect(next.redirect).not.toHaveBeenCalled();
   });
 
-  it("does not throw on an answer that is not a problem document (an HTML error page of a proxy)", async () => {
+  test("does not throw on an answer that is not a problem document (an HTML error page of a proxy)", async () => {
     apiAnswers("post", LIST, 502, "<html>502 Bad Gateway</html>");
 
     const result = await createTemplate(form.one());
@@ -293,7 +293,7 @@ describe("answers of the API that are not a field problem", () => {
     expect(next.redirect).not.toHaveBeenCalled();
   });
 
-  it("reports a 400 as a refusal of the form, with the detail", async () => {
+  test("reports a 400 as a refusal of the form, with the detail", async () => {
     apiAnswers("post", LIST, 400, {
       detail: "The request body could not be read as text.",
       status: 400,
@@ -306,13 +306,13 @@ describe("answers of the API that are not a field problem", () => {
     expect(result.error).toContain("The request body could not be read as text.");
   });
 
-  it("reports a body that is too large as a refusal of the form", async () => {
+  test("reports a body that is too large as a refusal of the form", async () => {
     apiAnswers("post", LIST, 413, { status: 413, title: "Request body too large" });
 
     await expect(createTemplate(form.one())).resolves.toMatchObject({ kind: "validation" });
   });
 
-  it("reports a timeout as unavailable and logs the raw error", async () => {
+  test("reports a timeout as unavailable and logs the raw error", async () => {
     const timeout = new DOMException("The operation timed out.", "TimeoutError");
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(timeout));
     apiAnswers("put", ITEM(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
@@ -362,20 +362,20 @@ describe("the server checks the input again, whatever the form did (AC13, AC14, 
     ]
   ];
 
-  it.each(crafted)("refuses %s on create without calling the API or throwing", async (_name, input) => {
+  test.each(crafted)("refuses %s on create without calling the API or throwing", async (_name, input) => {
     const result = await createTemplate(input as never);
 
     expect(result).toMatchObject({ kind: "validation", success: false });
     expect(next.redirect).not.toHaveBeenCalled();
   });
 
-  it.each(crafted)("refuses %s on update without calling the API or throwing", async (_name, input) => {
+  test.each(crafted)("refuses %s on update without calling the API or throwing", async (_name, input) => {
     const result = await updateTemplate(TEMPLATE_ID, input as never);
 
     expect(result).toMatchObject({ kind: "validation", success: false });
   });
 
-  it("sends the name without the spaces around it, the same value the schema accepted", async () => {
+  test("sends the name without the spaces around it, the same value the schema accepted", async () => {
     const received = apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(createTemplate(form.one({ overrides: { name: "  Invoice  " } }))).rejects.toThrow("NEXT_REDIRECT");
@@ -383,7 +383,7 @@ describe("the server checks the input again, whatever the form did (AC13, AC14, 
     expect(received).toEqual([expect.objectContaining({ name: "Invoice" })]);
   });
 
-  it("sends a choice field's values one per entry, trimmed, and nothing for min, max or pattern", async () => {
+  test("sends a choice field's values one per entry, trimmed, and nothing for min, max or pattern", async () => {
     const received = apiAnswers("post", LIST, 201, getCreateTemplateResponseMock());
 
     await expect(
@@ -425,7 +425,7 @@ describe.each([
   ["an encoded traversal", "%2e%2e/health"],
   ["an empty id", ""]
 ])("the template id of the update and delete actions, %s", (_name, templateId) => {
-  it("refuses an update as not found without calling the API or redirecting", async () => {
+  test("refuses an update as not found without calling the API or redirecting", async () => {
     const result = await updateTemplate(templateId, form.one());
 
     expect(result).toMatchObject({ kind: "not-found", success: false });
@@ -433,7 +433,7 @@ describe.each([
     expect(next.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refuses a delete as not found without calling the API or redirecting", async () => {
+  test("refuses a delete as not found without calling the API or redirecting", async () => {
     const result = await deleteTemplate(templateId);
 
     expect(result).toMatchObject({ kind: "not-found", success: false });

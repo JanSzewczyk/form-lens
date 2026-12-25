@@ -1,4 +1,4 @@
-import { expect, test as it } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 /**
  * API Tests for Health Check Endpoint
@@ -13,9 +13,9 @@ import { expect, test as it } from "@playwright/test";
 
 const HEALTH_ENDPOINTS = ["/api/health", "/healthz", "/api/healthz", "/health", "/ping"];
 
-it.describe("API: Health Check", () => {
-  it.describe("Core Functionality", () => {
-    it("returns 200 status with correct response structure", async ({ request }) => {
+test.describe("API: Health Check", () => {
+  test.describe("Core Functionality", () => {
+    test("returns 200 status with correct response structure", async ({ request }) => {
       const response = await request.get("/api/health");
 
       expect(response.status()).toBe(200);
@@ -28,7 +28,7 @@ it.describe("API: Health Check", () => {
       expect(body.status).toBe("ok");
     });
 
-    it("returns valid ISO 8601 timestamp", async ({ request }) => {
+    test("returns valid ISO 8601 timestamp", async ({ request }) => {
       const beforeRequest = new Date();
       const response = await request.get("/api/health");
       const afterRequest = new Date();
@@ -47,13 +47,13 @@ it.describe("API: Health Check", () => {
       expect(body.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     });
 
-    it("returns application/json content type", async ({ request }) => {
+    test("returns application/json content type", async ({ request }) => {
       const response = await request.get("/api/health");
 
       expect(response.headers()["content-type"]).toContain("application/json");
     });
 
-    it("can be called repeatedly without side effects", async ({ request }) => {
+    test("can be called repeatedly without side effects", async ({ request }) => {
       const responses = await Promise.all([
         request.get("/api/health"),
         request.get("/api/health"),
@@ -68,9 +68,9 @@ it.describe("API: Health Check", () => {
     });
   });
 
-  it.describe("URL Aliases", () => {
+  test.describe("URL Aliases", () => {
     for (const endpoint of HEALTH_ENDPOINTS) {
-      it(`${endpoint} returns healthy response`, async ({ request }) => {
+      test(`${endpoint} returns healthy response`, async ({ request }) => {
         const response = await request.get(endpoint);
 
         expect(response.status()).toBe(200);
@@ -84,20 +84,20 @@ it.describe("API: Health Check", () => {
     }
   });
 
-  it.describe("HTTP Method Handling", () => {
-    it("POST request returns 405 Method Not Allowed", async ({ request }) => {
+  test.describe("HTTP Method Handling", () => {
+    test("POST request returns 405 Method Not Allowed", async ({ request }) => {
       const response = await request.post("/api/health", { data: {} });
 
       expect(response.status()).toBe(405);
     });
 
-    it("PUT request returns 405 Method Not Allowed", async ({ request }) => {
+    test("PUT request returns 405 Method Not Allowed", async ({ request }) => {
       const response = await request.put("/api/health", { data: {} });
 
       expect(response.status()).toBe(405);
     });
 
-    it("DELETE request returns 405 Method Not Allowed", async ({ request }) => {
+    test("DELETE request returns 405 Method Not Allowed", async ({ request }) => {
       const response = await request.delete("/api/health");
 
       expect(response.status()).toBe(405);

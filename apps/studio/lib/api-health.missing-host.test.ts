@@ -1,5 +1,5 @@
 import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
-import { afterEach, beforeEach, describe, expect, test as it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const getReadiness = vi.hoisted(() => vi.fn());
 
@@ -26,7 +26,7 @@ describe("checkApiHealth with an unusable API address", () => {
     vi.doUnmock("~/data/env/server");
   });
 
-  it.each([
+  test.each([
     ["missing", undefined],
     ["not a URL", "not a url"],
     ["empty", ""]
@@ -36,7 +36,7 @@ describe("checkApiHealth with an unusable API address", () => {
     await expect(checkApiHealth()).resolves.toEqual({ host: "unknown", status: "connected" });
   });
 
-  it("does not throw when the address is unusable and the API is down", async () => {
+  test("does not throw when the address is unusable and the API is down", async () => {
     getReadiness.mockResolvedValue([
       new ApiError(ApiErrorCode.UNAVAILABLE, "down", true, { failure: ApiFailure.NETWORK }),
       null
@@ -46,7 +46,7 @@ describe("checkApiHealth with an unusable API address", () => {
     await expect(checkApiHealth()).resolves.toEqual({ host: "unknown", status: "unavailable" });
   });
 
-  it("never reports credentials from the API address", async () => {
+  test("never reports credentials from the API address", async () => {
     const checkApiHealth = await loadCheckWithApiUrl("http://user:secret@api.internal:8000/base");
 
     const health = await checkApiHealth();
@@ -61,7 +61,7 @@ describe("checkApiHealth non-200 answers", () => {
     getReadiness.mockReset();
   });
 
-  it.each([404, 500, 502, 503])("is unavailable when the probe answers %i", async (status) => {
+  test.each([404, 500, 502, 503])("is unavailable when the probe answers %i", async (status) => {
     getReadiness.mockResolvedValue([
       new ApiError(ApiErrorCode.UNAVAILABLE, "refused", status >= 500, { failure: ApiFailure.HTTP, status }),
       null
@@ -71,7 +71,7 @@ describe("checkApiHealth non-200 answers", () => {
     await expect(checkApiHealth()).resolves.toEqual({ host: "api.internal:8000", status: "unavailable" });
   });
 
-  it("is unavailable, without throwing, when the client throws synchronously", async () => {
+  test("is unavailable, without throwing, when the client throws synchronously", async () => {
     getReadiness.mockImplementation(() => {
       throw new Error("sync failure");
     });

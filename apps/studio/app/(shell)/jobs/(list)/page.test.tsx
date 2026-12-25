@@ -186,6 +186,146 @@ describe("JobsPage failures", () => {
   });
 });
 
+/** The query of the link with `rel`, in the shape the page receives it. */
+function searchParamsOfLink(html: string, rel: "prev" | "next"): SearchParams {
+  const link = new RegExp(`<a[^>]*rel="${rel}"[^>]*>`).exec(html)?.[0] ?? "";
+  const href = /href="([^"]*)"/.exec(link)?.[1]?.replaceAll("&amp;", "&") ?? "";
+  const query = new URL(href, "http://studio.test").searchParams;
+  return Object.fromEntries([...query.keys()].map((key) => [key, query.getAll(key)]));
+}
+
+describe("JobsPage paging", () => {
+  test("changes the rows with next and previous and keeps the filters and sort (AC3)", async () => {
+    givenForms();
+    server.use(
+      getListExtractionsMockHandler(({ request }) => {
+        const query = new URL(request.url).searchParams;
+        jobQueries.push(query);
+        const filename = query.get("offset") === "0" ? "page-one.pdf" : "page-two.pdf";
+        return getListExtractionsResponseMock({
+          items: [getExtractionResponseMock({ filename })],
+          limit: 20,
+          offset: Number(query.get("offset")),
+          total: 25
+        });
+      })
+    );
+
+    const first = await renderHtml({ form: KNOWN_FORM.id, order: "asc", sort: "filename", status: "failed" });
+    const second = await renderHtml(searchParamsOfLink(first, "next"));
+    const back = await renderHtml(searchParamsOfLink(second, "prev"));
+
+    expect([first, second, back].map((html) => rowsOf(html)[0]?.[0])).toEqual([
+      "page-one.pdf",
+      "page-two.pdf",
+      "page-one.pdf"
+    ]);
+    expect(second).toContain("Page 2 of 2 · 25 jobs");
+    expect(jobQueries[1]?.toString()).toBe(
+      `limit=20&offset=20&order=asc&sort=filename&status=failed&template_id=${KNOWN_FORM.id}`
+    );
+  });
+
+  test("offers the first page, not an error, for a stale page beyond the last", async () => {
+    givenForms();
+    givenJobs([], 30);
+
+    const html = await renderHtml({ page: "9", status: "failed" });
+
+    expect(jobQueries[0]?.get("offset")).toBe("160");
+    expect(html).toContain("There are no jobs on this page");
+    expect(html).toMatch(/href="\/jobs\?status=failed"[^>]*>Back to the first page/);
+    expect(html).not.toContain('role="alert"');
+  });
+});
+
+describe("JobsPage empty states", () => {
+  test("says there are no jobs yet and offers an upload (AC16)", async () => {
+    givenForms();
+    givenJobs([]);
+
+    const html = await renderHtml();
+
+    expect(html).toContain("No jobs yet");
+    expect(html).toContain('href="/documents/new"');
+    expect(html).not.toContain("No jobs match the filters");
+  });
+
+  test("says nothing matches and clears the filters but not the sort (AC16)", async () => {
+    givenForms();
+    givenJobs([]);
+
+    const html = await renderHtml({ form: KNOWN_FORM.id, sort: "filename", status: "failed" });
+
+    expect(html).toContain("No jobs match the filters");
+    expect(html).toMatch(/href="\/jobs\?sort=filename"[^>]*>Show all jobs/);
+    expect(html).not.toContain("No jobs yet");
+  });
+
+  test("counts an unknown form as no filter when there are no jobs", async () => {
+    givenForms();
+    givenJobs([]);
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID });
+
+    expect(html).toContain("No jobs yet");
+    expect(html).not.toContain("No jobs match the filters");
+  });
+});
+
+describe("JobsPage unusual URLs", () => {
+  test("uses the defaults for unknown sort, order, status and form values", async () => {
+    givenForms();
+    givenJobs([getExtractionResponseMock({ filename: "scan.pdf" })]);
+
+    const html = await renderHtml({ form: "not-an-id", order: "sideways", page: "-3", sort: "size", status: "done" });
+
+    expect(jobQueries[0]?.toString()).toBe("limit=20&offset=0&order=desc&sort=created_at");
+    expect(rowsOf(html)[0]?.[0]).toBe("scan.pdf");
+  });
+
+  test("sends every repeated status and the first of the other repeated values", async () => {
+    givenForms();
+    givenJobs([], 0);
+
+    await renderHtml({
+      form: [KNOWN_FORM.id, UNKNOWN_FORM_ID],
+      order: ["asc", "desc"],
+      page: ["2", "5"],
+      sort: ["status", "filename"],
+      status: ["failed", "running", "failed"]
+    });
+
+    const query = jobQueries[0] ?? new URLSearchParams();
+    expect(query.getAll("status").toSorted()).toEqual(["failed", "running"]);
+    expect(query.getAll("template_id")).toEqual([KNOWN_FORM.id]);
+    expect([query.get("sort"), query.get("order"), query.get("offset")]).toEqual(["status", "asc", "20"]);
+  });
+
+  test("leaves an unknown form out of the pager links", async () => {
+    givenForms();
+    givenJobs([getExtractionResponseMock()], 45);
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID, page: "2", status: "failed" });
+
+    expect(html).toMatch(/rel="prev"[^>]*href="\/jobs\?status=failed"/);
+    expect(html).toMatch(/rel="next"[^>]*href="\/jobs\?status=failed&amp;page=3"/);
+  });
+
+  test("shows the error state with both warnings when the forms and the jobs fail (AC17)", async () => {
+    server.use(
+      http.get(apiUrl("/v1/templates"), () => problem(500)),
+      http.get(apiUrl("/v1/extractions"), () => problem(503))
+    );
+
+    const html = await renderHtml({ sort: "filename", status: "failed" });
+
+    expect(html).toContain("The jobs could not be loaded");
+    expect(html).toMatch(/href="\/jobs\?status=failed&amp;sort=filename"[^>]*>Retry/);
+    expect(vi.mocked(log.warn).mock.calls).toEqual([["Failed to load the form options"], ["Failed to load the jobs"]]);
+  });
+});
+
 type PageChildren = React.ReactElement<{ children: Array<React.ReactElement> }>;
 
 /** The page's list and refresher, at the positions they are rendered in. */

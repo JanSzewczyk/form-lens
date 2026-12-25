@@ -2,7 +2,13 @@ import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { findStatusChanges, hasUnfinishedJob, type RefreshedJob, startJobListRefresh } from "./job-list-refresh";
+import {
+  findDepartedJobs,
+  findStatusChanges,
+  hasUnfinishedJob,
+  type RefreshedJob,
+  startJobListRefresh
+} from "./job-list-refresh";
 
 const INTERVAL_MS = 3000;
 
@@ -210,10 +216,36 @@ describe("findStatusChanges", () => {
     expect(findStatusChanges(previous, current)).toEqual([]);
   });
 
-  test("does not count a job that appeared on or left the page", () => {
+  test("compares only the jobs that are on both pages", () => {
     const previous = [jobWith("gone", ExtractionStatus.enum.running)];
     const current = [jobWith("new", ExtractionStatus.enum.completed)];
 
     expect(findStatusChanges(previous, current)).toEqual([]);
+  });
+});
+
+describe("findDepartedJobs", () => {
+  test.each([ExtractionStatus.enum.pending, ExtractionStatus.enum.running])(
+    "returns a %s job that left the page, as it was last seen (AC22)",
+    (status) => {
+      const gone = jobWith("gone", status);
+      const stays = jobWith("stays", ExtractionStatus.enum.pending);
+
+      expect(findDepartedJobs([gone, stays], [stays])).toEqual([gone]);
+    }
+  );
+
+  test.each([ExtractionStatus.enum.completed, ExtractionStatus.enum.failed, ExtractionStatus.enum.cancelled])(
+    "leaves out a %s job that left the page",
+    (status) => {
+      expect(findDepartedJobs([jobWith("gone", status)], [])).toEqual([]);
+    }
+  );
+
+  test("returns nothing when no job left the page", () => {
+    const previous = [jobWith("a", ExtractionStatus.enum.pending)];
+    const current = [jobWith("a", ExtractionStatus.enum.completed), jobWith("new", ExtractionStatus.enum.pending)];
+
+    expect(findDepartedJobs(previous, current)).toEqual([]);
   });
 });

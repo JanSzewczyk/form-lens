@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { JobList } from "~/features/extractions/components/job-list";
 import { JobListRefresher } from "~/features/extractions/components/job-list-refresher";
 import { listExtractions } from "~/features/extractions/server/services/extraction.service";
-import { parseJobListParams } from "~/features/extractions/utils/job-list-params";
+import { jobListHref, parseJobListParams } from "~/features/extractions/utils/job-list-params";
 import { listFormOptions } from "~/features/templates/server/services/template.service";
 import { createLogger } from "~/lib/logger";
 
@@ -44,15 +44,18 @@ async function loadData(searchParams: PageProps<"/jobs">["searchParams"]) {
 
   return {
     forms: formsError ? [] : forms,
+    isLoadFailed: jobsError !== null,
     params,
     /** Only what the refresher compares: the whole job would be sent to the browser. */
     refreshedJobs: jobsError ? [] : jobPage.items.map(({ id, filename, status }) => ({ filename, id, status })),
-    result
+    result,
+    /** From the URL alone: `params` drops an unknown form only when the form options could be loaded. */
+    viewKey: jobListHref(requested, {})
   };
 }
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
-  const { forms, params, refreshedJobs, result } = await loadData(searchParams);
+  const { forms, isLoadFailed, params, refreshedJobs, result, viewKey } = await loadData(searchParams);
 
   return (
     <>
@@ -62,7 +65,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       </div>
       <JobList forms={forms} params={params} result={result} />
       {/* Outside the list and always rendered, so it stays mounted and the last change is still announced. */}
-      <JobListRefresher jobs={refreshedJobs} />
+      <JobListRefresher isLoadFailed={isLoadFailed} jobs={refreshedJobs} viewKey={viewKey} />
     </>
   );
 }

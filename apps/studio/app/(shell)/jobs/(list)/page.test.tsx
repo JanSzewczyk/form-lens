@@ -369,5 +369,44 @@ describe("JobsPage refresher", () => {
     expect(list?.type).toBe(JobList);
     expect(refresher.type).toBe(JobListRefresher);
     expect(refresher.props.jobs).toEqual([]);
+    expect(refresher.props.isLoadFailed).toBe(true);
+  });
+
+  test("tells an empty list from a failed load", async () => {
+    givenForms();
+    givenJobs([]);
+
+    const { refresher } = await listAndRefresher({});
+
+    expect(refresher.props.isLoadFailed).toBe(false);
+  });
+
+  test.each<[string, SearchParams]>([
+    ["page", { page: "2" }],
+    ["sort", { sort: "filename" }],
+    ["order", { order: "asc" }],
+    ["status", { status: "failed" }],
+    ["form", { form: KNOWN_FORM.id }]
+  ])("gives another view key for another %s", async (_param, searchParams) => {
+    givenForms();
+    givenJobs([job], 45);
+
+    const plain = await listAndRefresher({});
+    const changed = await listAndRefresher(searchParams);
+    const again = await listAndRefresher(searchParams);
+
+    expect(changed.refresher.props.viewKey).not.toBe(plain.refresher.props.viewKey);
+    expect(again.refresher.props.viewKey).toBe(changed.refresher.props.viewKey);
+  });
+
+  test("keeps the view key of a URL whether or not the forms can be listed", async () => {
+    givenForms();
+    givenJobs([job]);
+    const listed = await listAndRefresher({ form: UNKNOWN_FORM_ID });
+    server.use(http.get(apiUrl("/v1/templates"), () => problem(500)));
+
+    const unlisted = await listAndRefresher({ form: UNKNOWN_FORM_ID });
+
+    expect(unlisted.refresher.props.viewKey).toBe(listed.refresher.props.viewKey);
   });
 });

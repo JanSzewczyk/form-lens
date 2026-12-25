@@ -1,42 +1,31 @@
 "use client";
 
 import type { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
-import * as React from "react";
 
-import { useJobListRefresh } from "~/features/extractions/hooks/use-job-list-refresh";
-import { findStatusChanges, type RefreshedJob } from "~/features/extractions/utils/job-list-refresh";
-import { BADGE } from "~/features/extractions/utils/status-steps";
+import { useJobListAnnouncements, useJobListRefresh } from "~/features/extractions/hooks/use-job-list-refresh";
 
 type JobListRefresherProps = {
   jobs: Array<{ id: string; filename: string | null; status: ExtractionStatus }>;
+  /** Stands for the page, sort and filters of the list; jobs of different views are not compared. */
+  viewKey: string;
+  /** The list could not be loaded, so an empty `jobs` says nothing about the jobs. */
+  isLoadFailed: boolean;
 };
-
-function describeChange({ filename, status }: RefreshedJob): string {
-  return `${filename ? filename : "No file name"}: ${BADGE[status].label}`;
-}
 
 /**
  * Keeps the jobs of the page up to date and announces each status change once. Render it at a place that stays mounted
- * in every state of the list, so the last change is still announced after the refreshing stops.
+ * in every state of the list, so the last change is still announced after the refreshing stops. The live region is not
+ * atomic, so only the added announcement is read and the earlier ones are not repeated.
  */
-export function JobListRefresher({ jobs }: JobListRefresherProps) {
+export function JobListRefresher({ jobs, viewKey, isLoadFailed }: JobListRefresherProps) {
   useJobListRefresh(jobs);
-
-  const [seen, setSeen] = React.useState({ announcement: "", count: 0, jobs });
-
-  if (seen.jobs !== jobs) {
-    const changes = findStatusChanges(seen.jobs, jobs);
-    setSeen(
-      changes.length > 0
-        ? { announcement: changes.map(describeChange).join(". "), count: seen.count + 1, jobs }
-        : { ...seen, jobs }
-    );
-  }
+  const announcements = useJobListAnnouncements({ isLoadFailed, jobs, viewKey });
 
   return (
-    <div className="sr-only" role="status">
-      {/* A new node per announcement, so a text equal to the previous one is read out too. */}
-      <span key={seen.count}>{seen.announcement}</span>
+    <div aria-atomic="false" className="sr-only" role="status">
+      {announcements.map(({ key, text }) => (
+        <p key={key}>{text}</p>
+      ))}
     </div>
   );
 }

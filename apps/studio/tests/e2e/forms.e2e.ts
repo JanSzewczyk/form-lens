@@ -85,6 +85,8 @@ test.describe("App shell", () => {
     await navigation.getByRole("link", { name: "Jobs" }).click();
 
     await expect(page).toHaveURL(/\/jobs$/);
+    // The heading only: without an API the page shows the error state instead of the table.
+    await expect(page.getByRole("heading", { level: 1, name: "Jobs" })).toBeVisible();
     await expect(navigation.getByRole("link", { name: "Jobs" })).toHaveAttribute("aria-current", "page");
     await expect(navigation.getByRole("link", { name: "Forms" })).not.toHaveAttribute("aria-current", "page");
   });

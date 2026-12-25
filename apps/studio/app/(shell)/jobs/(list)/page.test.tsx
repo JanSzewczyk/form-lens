@@ -324,6 +324,19 @@ describe("JobsPage unusual URLs", () => {
     expect(html).toMatch(/href="\/jobs\?status=failed&amp;sort=filename"[^>]*>Retry/);
     expect(vi.mocked(log.warn).mock.calls).toEqual([["Failed to load the form options"], ["Failed to load the jobs"]]);
   });
+
+  test("keeps the form filter in the error state when the forms and the jobs fail (AC17)", async () => {
+    server.use(
+      http.get(apiUrl("/v1/templates"), () => problem(500)),
+      http.get(apiUrl("/v1/extractions"), () => problem(503))
+    );
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID, order: "asc", sort: "filename", status: "failed" });
+
+    expect(html).toContain("The jobs could not be loaded");
+    expect(html).toContain(`href="/jobs?status=failed&amp;form=${UNKNOWN_FORM_ID}&amp;sort=filename&amp;order=asc"`);
+    expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Selected form</option>`);
+  });
 });
 
 type PageChildren = React.ReactElement<{ children: Array<React.ReactElement> }>;

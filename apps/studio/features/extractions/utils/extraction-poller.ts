@@ -30,18 +30,33 @@ type ExtractionPollerOptions = {
 const POLL_INTERVAL_MS = 3000;
 const REQUEST_TIMEOUT_MS = 10_000;
 
-async function check(url: string, fetchImpl: typeof fetch, signal: AbortSignal): Promise<ExtractionPollUpdate> {
-  const response = await fetchImpl(url, { cache: "no-store", signal });
-  if (response.status === 404) {
-    return { kind: ExtractionPollUpdateKind.notFound };
-  }
-  if (!response.ok) {
+/**
+ * Asks the Studio route for the extraction once, with a 10 s deadline that `signal` adds to. It never throws: a failed,
+ * aborted or unreadable answer is "unreachable".
+ */
+export async function checkExtraction(
+  url: string,
+  { fetchImpl = fetch, signal }: { fetchImpl?: typeof fetch; signal?: AbortSignal } = {}
+): Promise<ExtractionPollUpdate> {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetchImpl(url, {
+      cache: "no-store",
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout
+    });
+    if (response.status === 404) {
+      return { kind: ExtractionPollUpdateKind.notFound };
+    }
+    if (!response.ok) {
+      return { kind: ExtractionPollUpdateKind.unreachable };
+    }
+    const parsed = extractionViewSchema.safeParse(await response.json());
+    return parsed.success
+      ? { extraction: parsed.data, kind: ExtractionPollUpdateKind.found }
+      : { kind: ExtractionPollUpdateKind.unreachable };
+  } catch {
     return { kind: ExtractionPollUpdateKind.unreachable };
   }
-  const parsed = extractionViewSchema.safeParse(await response.json());
-  return parsed.success
-    ? { extraction: parsed.data, kind: ExtractionPollUpdateKind.found }
-    : { kind: ExtractionPollUpdateKind.unreachable };
 }
 
 /**
@@ -83,16 +98,7 @@ export function startExtractionPoller({
     inFlight?.abort();
     const controller = new AbortController();
     inFlight = controller;
-    let update: ExtractionPollUpdate;
-    try {
-      update = await check(
-        url,
-        fetchImpl,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-      );
-    } catch {
-      update = { kind: ExtractionPollUpdateKind.unreachable };
-    }
+    const update = await checkExtraction(url, { fetchImpl, signal: controller.signal });
     /** A check that was aborted (the tab came back, or the page left) is not the newest; its answer is dropped. */
     if (inFlight !== controller || isStopped) {
       return;

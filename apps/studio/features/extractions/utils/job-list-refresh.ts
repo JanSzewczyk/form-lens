@@ -33,6 +33,19 @@ export function findStatusChanges(
 }
 
 /**
+ * The unfinished jobs of `previous` that `current` no longer has: their status may have changed as they left the page.
+ * A finished job cannot change any more, so one that leaves (its result expired) is not among them.
+ */
+export function findDepartedJobs(
+  previous: ReadonlyArray<RefreshedJob>,
+  current: ReadonlyArray<RefreshedJob>
+): Array<RefreshedJob> {
+  const currentIds = new Set(current.map((job) => job.id));
+
+  return previous.filter((job) => !FINAL_STATUSES.includes(job.status) && !currentIds.has(job.id));
+}
+
+/**
  * Calls `onRefresh` every 3 s while a job is unfinished; with none, it does nothing. The visibility rules are those of
  * `startExtractionPoller`: nothing while the tab is hidden, and once at once when it is visible again. Neither calls
  * it while a refresh is pending: in Next.js a new `router.refresh()` supersedes the pending one, so a server render

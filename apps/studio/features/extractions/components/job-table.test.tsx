@@ -59,6 +59,54 @@ describe("JobTable", () => {
     expect(html.indexOf("invoice-march.pdf")).toBeLessThan(html.indexOf("lease.pdf"));
   });
 
+  it("puts each value of a job in its own row and column (AC1)", () => {
+    const html = render([
+      buildJob(),
+      buildJob({
+        created_at: "2026-10-02T07:30:00Z",
+        filename: "lease.pdf",
+        finished_at: "2026-10-03T08:45:00Z",
+        id: "b-2",
+        status: ExtractionStatus.enum.failed,
+        template_name: "Lease agreement"
+      })
+    ]);
+
+    const cells = (html.match(/<tr[\s>].*?<\/tr>/g) ?? [])
+      .slice(1)
+      .map((row) => (row.match(/<td[\s>].*?<\/td>/g) ?? []).map((cell) => cell.replace(/<[^>]*>/g, "")));
+    expect(cells).toEqual([
+      ["invoice-march.pdf", "VAT invoice", "Completed", "18 Nov 2026, 09:05", "19 Nov 2026, 10:15"],
+      ["lease.pdf", "Lease agreement", "Failed", "2 Oct 2026, 07:30", "3 Oct 2026, 08:45"]
+    ]);
+  });
+
+  it("marks Submitted as descending on the unsorted URL and links it to ascending (AC1, AC8)", () => {
+    const html = render([buildJob()]);
+
+    expect(headers(html)[ExtractionSort.options.indexOf("created_at")]).toContain('aria-sort="descending"');
+    expect(html.match(/aria-sort=/g)).toHaveLength(1);
+    expect(sortQuery(html, "created_at").get("order")).toBe("asc");
+  });
+
+  it("sorts ascending then descending when the header link is followed twice from page 3 (AC8, AC10)", () => {
+    function follow(query: URLSearchParams) {
+      return parseJobListParams({
+        order: query.get("order") ?? undefined,
+        page: query.get("page") ?? undefined,
+        sort: query.get("sort") ?? undefined,
+        status: query.getAll("status")
+      });
+    }
+    const start = render([buildJob()], { page: 3, status: [ExtractionStatus.enum.failed] });
+
+    const first = follow(sortQuery(start, "filename"));
+    const second = follow(sortQuery(render([buildJob()], first), "filename"));
+
+    expect(first).toMatchObject({ order: "asc", page: 1, sort: "filename", status: ["failed"] });
+    expect(second).toMatchObject({ order: "desc", page: 1, sort: "filename", status: ["failed"] });
+  });
+
   it("links the file name to the job and keeps the full name in a title (AC2)", () => {
     const html = render([buildJob()]);
 

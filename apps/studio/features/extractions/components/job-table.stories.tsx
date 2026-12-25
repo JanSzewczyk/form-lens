@@ -43,6 +43,20 @@ NewestFirst.test("Opens a job from its row and keeps the full name in a title", 
   await expect(canvas.getByText("Not finished")).toBeInTheDocument();
 });
 
+NewestFirst.test("Truncates a long file name and shows all of it on keyboard focus", async ({ canvas, userEvent }) => {
+  const link = canvas.getByRole("link", { name: LONG_NAME });
+  await expect(link.scrollWidth).toBeGreaterThan(link.clientWidth);
+
+  /** The five header links come before the first row. */
+  for (let step = 0; step < 6; step += 1) {
+    await userEvent.tab();
+  }
+
+  await expect(link).toHaveFocus();
+  await expect(link.matches(":focus-visible")).toBe(true);
+  await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
+});
+
 export const SortedByFileName = meta.story({
   args: { params: parseJobListParams({ order: "asc", sort: "filename" }) }
 });

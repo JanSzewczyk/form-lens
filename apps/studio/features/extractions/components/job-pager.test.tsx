@@ -35,6 +35,21 @@ describe("JobPager", () => {
     expect(hrefOf(html, "prev")).toBe("/jobs?status=failed&sort=filename&order=asc&page=2");
   });
 
+  it("links both neighbours of a middle page with the filters and the sort (AC3, AC4)", () => {
+    const html = render(60, {
+      order: "asc",
+      page: 2,
+      sort: "filename",
+      status: ["failed"],
+      templateId: "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11"
+    });
+    const list = "/jobs?status=failed&form=3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11&sort=filename&order=asc";
+
+    expect(hrefOf(html, "prev")).toBe(list);
+    expect(hrefOf(html, "next")).toBe(`${list}&page=3`);
+    expect(html).toContain("Page 2 of 3 · 60 jobs");
+  });
+
   it.each([
     [20, 1],
     [21, 2],

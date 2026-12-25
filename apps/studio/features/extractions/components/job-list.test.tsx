@@ -43,6 +43,43 @@ describe("JobList", () => {
     expect(html).not.toContain("<table");
   });
 
+  it("keeps the form filter in the error state when the forms could not be listed either (AC17)", () => {
+    const templateId = "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11";
+
+    const html = render([FAILURE, null], { templateId });
+
+    expect(html).toContain(`href="/jobs?form=${templateId}"`);
+    expect(html).toContain(`<option value="${templateId}" selected="">`);
+  });
+
+  it.each<[string, Result]>([
+    ["error", [FAILURE, null]],
+    ["no match", page(0, 0)],
+    ["past the end", page(0, 30)],
+    ["table", page(1, 1)]
+  ])("offers the given forms in the filter of the %s state", (_state, result) => {
+    const html = renderToStaticMarkup(
+      <JobList
+        forms={[{ id: "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11", name: "Purchase order" }]}
+        params={{ ...parseJobListParams({}), status: ["failed"] }}
+        result={result}
+      />
+    );
+
+    expect(html).toContain(">Purchase order</option>");
+  });
+
+  it("keeps the active filters in the no-match form and clears both of them (AC16)", () => {
+    const html = render(page(0, 0), {
+      sort: "filename",
+      status: ["failed"],
+      templateId: "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11"
+    });
+
+    expect(html).toMatch(/checked="" value="failed"/);
+    expect(html).toMatch(/href="\/jobs\?sort=filename"[^>]*>Show all jobs/);
+  });
+
   it("shows the empty state with a way to upload when there are no jobs (AC16)", () => {
     const html = render(page(0, 0));
 

@@ -56,6 +56,31 @@ Filtered.test("Submits the filters and the sort, without the page", async ({ can
   await expect(query.has("page")).toBe(false);
 });
 
+Filtered.test("Applying a changed filter on page 3 asks for page 1", async ({ canvas, userEvent }) => {
+  const form = canvas.getByRole("form", { name: "Filter jobs" });
+  const sent: Array<URLSearchParams> = [];
+  form.addEventListener("submit", (event) => {
+    /** The real navigation would unload the test page. */
+    event.preventDefault();
+    sent.push(submitted(form));
+  });
+
+  await userEvent.click(canvas.getByRole("checkbox", { name: "Failed" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Apply filters" }));
+
+  await expect(sent).toHaveLength(1);
+  const query = sent[0] ?? new URLSearchParams();
+  await expect(
+    parseJobListParams({
+      form: query.get("form") ?? undefined,
+      order: query.get("order") ?? undefined,
+      page: query.get("page") ?? undefined,
+      sort: query.get("sort") ?? undefined,
+      status: query.getAll("status")
+    })
+  ).toEqual({ order: "asc", page: 1, sort: "filename", status: ["completed"], templateId: FORM_ID });
+});
+
 /** Stands in for a client navigation to the unfiltered list, which keeps the component mounted. */
 function NavigatingFilters() {
   const [params, setParams] = React.useState(FILTERED);

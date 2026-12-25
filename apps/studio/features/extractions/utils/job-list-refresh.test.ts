@@ -29,12 +29,14 @@ function setup({
   const visibility = new FakeDocument();
   visibility.hidden = isHidden;
   const onRefresh = vi.fn<() => void>();
+  const server = { isPending: false };
   const stop = startJobListRefresh({
     hasUnfinished: hasUnfinishedJob(statuses.map((status, index) => jobWith(`job-${index}`, status))),
+    isPending: () => server.isPending,
     onRefresh,
     visibility: visibility as unknown as Document
   });
-  return { onRefresh, stop, visibility };
+  return { onRefresh, server, stop, visibility };
 }
 
 describe("hasUnfinishedJob", () => {
@@ -137,6 +139,33 @@ describe("startJobListRefresh", () => {
     onRefresh.mockClear();
     vi.advanceTimersByTime(INTERVAL_MS);
 
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("sends no refresh on a tick while one is pending, and the next tick after it ends does (AC18)", () => {
+    const { onRefresh, server, stop } = setup();
+    server.isPending = true;
+
+    vi.advanceTimersByTime(INTERVAL_MS * 3);
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    server.isPending = false;
+    vi.advanceTimersByTime(INTERVAL_MS);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("sends no refresh on tab return while one is pending, and keeps the 3 s ticks (AC18)", () => {
+    const { onRefresh, server, stop, visibility } = setup();
+    server.isPending = true;
+
+    visibility.setHidden(true);
+    visibility.setHidden(false);
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    server.isPending = false;
+    vi.advanceTimersByTime(INTERVAL_MS);
     expect(onRefresh).toHaveBeenCalledTimes(1);
     stop();
   });

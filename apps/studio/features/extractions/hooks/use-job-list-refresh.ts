@@ -13,8 +13,21 @@ export function useJobListRefresh(jobs: ReadonlyArray<RefreshedJob>): void {
   /** The effect depends on this, not on `jobs`: every refresh brings a new array and would restart the timer. */
   const hasUnfinished = hasUnfinishedJob(jobs);
 
+  const [isPending, startTransition] = React.useTransition();
+  /** A ref, so the timer reads the current value without restarting whenever it changes. */
+  const pending = React.useRef(false);
+  React.useEffect(() => {
+    pending.current = isPending;
+  }, [isPending]);
+
   React.useEffect(
-    () => startJobListRefresh({ hasUnfinished, onRefresh: () => router.refresh(), visibility: document }),
+    () =>
+      startJobListRefresh({
+        hasUnfinished,
+        isPending: () => pending.current,
+        onRefresh: () => startTransition(() => router.refresh()),
+        visibility: document
+      }),
     [hasUnfinished, router]
   );
 }

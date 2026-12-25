@@ -63,6 +63,19 @@ function returnToTab() {
   setTabHidden(false);
 }
 
+/**
+ * Returns to the tab until the `count`th refresh is sent: a return sends none while the previous one is pending, which
+ * it can still be for a moment after its answer is on screen.
+ */
+function refreshByReturningToTab(count: number) {
+  return waitFor(async () => {
+    if (getRouter().refresh.mock.calls.length < count) {
+      returnToTab();
+    }
+    await expect(getRouter().refresh).toHaveBeenCalledTimes(count);
+  });
+}
+
 /** Collects every change of the live region's content, which is what a screen reader reacts to. */
 function watchRegion(region: HTMLElement) {
   const changes: Array<MutationRecord> = [];
@@ -112,8 +125,8 @@ StatusChange.test(
     await waitFor(() => expect(region).toHaveTextContent("invoice.pdf: Completed"));
     const changes = watchRegion(region);
 
-    returnToTab();
-    returnToTab();
+    await refreshByReturningToTab(2);
+    await refreshByReturningToTab(3);
     await expect(await canvas.findByText("Refreshes: 3")).toBeVisible();
     await expect(changes).toHaveLength(0);
     await expect(region).toHaveTextContent("invoice.pdf: Completed");
@@ -128,8 +141,8 @@ UnchangedRefresh.test("Announces nothing when a refresh changes no status (AC22)
   const region = canvas.getByRole("status");
   const changes = watchRegion(region);
 
-  returnToTab();
-  returnToTab();
+  await refreshByReturningToTab(1);
+  await refreshByReturningToTab(2);
 
   await expect(await canvas.findByText("Refreshes: 2")).toBeVisible();
   await expect(changes).toHaveLength(0);
@@ -176,7 +189,7 @@ SameTextTwice.test("Announces a second change whose text equals the previous one
   await waitFor(() => expect(region).toHaveTextContent("No file name: Completed"));
   const changes = watchRegion(region);
 
-  returnToTab();
+  await refreshByReturningToTab(2);
 
   await waitFor(() => expect(changes.length).toBeGreaterThan(0));
   await expect(region).toHaveTextContent("No file name: Completed");
@@ -233,6 +246,53 @@ NewArrayEveryRender.test("A new jobs array does not restart the 3 s timer (AC18)
   /** At least 5 new arrays came in within the 3 s before the refresh. */
   await expect(Number(canvas.getByText(/^New arrays:/).textContent?.replace(/\D/g, ""))).toBeGreaterThanOrEqual(5);
 });
+
+/** Suspends until the server render answers, so the transition that asked for it stays pending. */
+function ServerRender({ initial, answer }: { initial: Jobs; answer: Promise<Jobs> | null }) {
+  return <JobListRefresher jobs={answer === null ? initial : React.use(answer)} />;
+}
+
+/** Answers the pending refresh of `SlowPage`; set by the mocked `router.refresh`. */
+let answerSlowRefresh: (jobs: Jobs) => void = () => undefined;
+
+/** Stands for a page whose server render takes longer than 3 s: a refresh commits only when the test answers it. */
+function SlowPage({ initial }: { initial: Jobs }) {
+  const [answer, setAnswer] = React.useState<Promise<Jobs> | null>(null);
+
+  React.useEffect(() => {
+    getRouter().refresh.mockImplementation(() => {
+      const { promise, resolve } = Promise.withResolvers<Jobs>();
+      answerSlowRefresh = resolve;
+      setAnswer(promise);
+    });
+  }, []);
+
+  return (
+    <React.Suspense>
+      <ServerRender answer={answer} initial={initial} />
+    </React.Suspense>
+  );
+}
+
+export const SlowRefresh = meta.story({
+  args: { jobs: [INVOICE_PENDING, LEASE_PENDING] },
+  render: ({ jobs }) => <SlowPage initial={jobs} />
+});
+
+SlowRefresh.test(
+  "Sends no other refresh while one is pending, on a tick or on tab return (AC18)",
+  async ({ canvas }) => {
+    returnToTab();
+    await waitPastInterval();
+    returnToTab();
+    await expect(getRouter().refresh).toHaveBeenCalledOnce();
+
+    answerSlowRefresh([INVOICE_COMPLETED, LEASE_PENDING]);
+
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("invoice.pdf: Completed"));
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalledTimes(2), { timeout: 5000 });
+  }
+);
 
 /** Stands for a page or filter change that keeps the refresher mounted. */
 function PagedJobs({ initial, next }: { initial: Jobs; next: Jobs }) {

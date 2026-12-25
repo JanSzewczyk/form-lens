@@ -11,6 +11,8 @@ type VisibilitySource = Pick<Document, "hidden" | "addEventListener" | "removeEv
 type JobListRefreshOptions = {
   hasUnfinished: boolean;
   visibility: VisibilitySource;
+  /** Whether the server has yet to answer the last refresh. */
+  isPending(): boolean;
   onRefresh(): void;
 };
 
@@ -32,9 +34,16 @@ export function findStatusChanges(
 
 /**
  * Calls `onRefresh` every 3 s while a job is unfinished; with none, it does nothing. The visibility rules are those of
- * `startExtractionPoller`: nothing while the tab is hidden, and once at once when it is visible again. Returns `stop`.
+ * `startExtractionPoller`: nothing while the tab is hidden, and once at once when it is visible again. Neither calls
+ * it while a refresh is pending: in Next.js a new `router.refresh()` supersedes the pending one, so a server render
+ * slower than the interval would never commit. Returns `stop`.
  */
-export function startJobListRefresh({ hasUnfinished, visibility, onRefresh }: JobListRefreshOptions): () => void {
+export function startJobListRefresh({
+  hasUnfinished,
+  visibility,
+  isPending,
+  onRefresh
+}: JobListRefreshOptions): () => void {
   if (!hasUnfinished) {
     return () => undefined;
   }
@@ -46,10 +55,16 @@ export function startJobListRefresh({ hasUnfinished, visibility, onRefresh }: Jo
     timer = undefined;
   }
 
+  function refresh() {
+    if (!isPending()) {
+      onRefresh();
+    }
+  }
+
   function resume() {
     pause();
     if (!visibility.hidden) {
-      timer = setInterval(() => onRefresh(), REFRESH_INTERVAL_MS);
+      timer = setInterval(() => refresh(), REFRESH_INTERVAL_MS);
     }
   }
 
@@ -58,7 +73,7 @@ export function startJobListRefresh({ hasUnfinished, visibility, onRefresh }: Jo
       pause();
       return;
     }
-    onRefresh();
+    refresh();
     resume();
   }
 

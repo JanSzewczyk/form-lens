@@ -19,6 +19,11 @@ export function JobFilters({ params, forms }: JobFiltersProps) {
   const hasFilters = status.length > 0 || templateId !== null;
   /** A form past the first page of forms, or a deleted one, still filters the list, so the select must show it. */
   const isUnlistedForm = templateId !== null && !forms.some((form) => form.id === templateId);
+  /**
+   * One keyed list, so the selected `<option>` stays in the DOM when the forms come and go (a failed refresh has none):
+   * a removed selected option makes the browser fall back to "All forms".
+   */
+  const formOptions = isUnlistedForm ? [{ id: templateId, name: "Selected form" }, ...forms] : forms;
 
   return (
     <form
@@ -56,8 +61,7 @@ export function JobFilters({ params, forms }: JobFiltersProps) {
           name="form"
         >
           <option value="">All forms</option>
-          {isUnlistedForm ? <option value={templateId}>Selected form</option> : null}
-          {forms.map((form) => (
+          {formOptions.map((form) => (
             <option key={form.id} value={form.id}>
               {form.name}
             </option>

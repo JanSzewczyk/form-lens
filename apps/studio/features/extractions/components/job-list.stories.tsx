@@ -1,5 +1,6 @@
 import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
+import * as React from "react";
 import { expect } from "storybook/test";
 import preview from "~/.storybook/preview";
 import { parseJobListParams } from "~/features/extractions/utils/job-list-params";
@@ -93,3 +94,57 @@ ApiUnavailable.test("Shows the error with a retry and keeps the filters", async 
   );
   await expect(canvas.getByRole("checkbox", { name: "Failed" })).toBeChecked();
 });
+
+/** The filtered form is not the first one, so falling back to the first option is visible. */
+const FORM_OPTIONS = [
+  { id: "1b8f0a52-7d3e-4c11-9a2b-5e6f7a8b9c0d", name: "Lease agreement" },
+  { id: "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11", name: "VAT invoice" },
+  { id: "9c2d4e6f-1a3b-4d5c-8e7f-0a1b2c3d4e5f", name: "Receipt" }
+];
+const FILTERED_FORM_ID = "3f0a6a52-6c1e-4a4b-9c55-0d4f4a3b2c11";
+
+/**
+ * Stands for the page across refreshes: a failed one brings the error and no form options to the same mounted list, a
+ * later one brings both back.
+ */
+function RefreshedList({ forms, params, result }: React.ComponentProps<typeof JobList>) {
+  const [isDown, setDown] = React.useState(false);
+
+  return (
+    <>
+      <button onClick={() => setDown(!isDown)} type="button">
+        {isDown ? "Recover the API" : "Fail the refresh"}
+      </button>
+      <JobList forms={isDown ? [] : forms} params={params} result={isDown ? UNAVAILABLE : result} />
+    </>
+  );
+}
+
+export const FailedRefresh = meta.story({
+  args: { forms: FORM_OPTIONS, params: parseJobListParams({ form: FILTERED_FORM_ID }) },
+  render: (args) => <RefreshedList {...args} />
+});
+
+FailedRefresh.test(
+  "Keeps the chosen form when a refresh fails and after it recovers (AC17)",
+  async ({ canvas, userEvent }) => {
+    const select = canvas.getByRole("combobox", { name: "Form" });
+    function submittedForm() {
+      return new FormData(canvas.getByRole<HTMLFormElement>("form", { name: "Filter jobs" })).get("form");
+    }
+    await expect(select).toHaveValue(FILTERED_FORM_ID);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Fail the refresh" }));
+
+    await expect(canvas.getByRole("alert")).toBeVisible();
+    await expect(select).toHaveValue(FILTERED_FORM_ID);
+    await expect(submittedForm()).toBe(FILTERED_FORM_ID);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Recover the API" }));
+
+    await expect(canvas.getByRole("table")).toBeVisible();
+    await expect(select).toHaveValue(FILTERED_FORM_ID);
+    await expect(submittedForm()).toBe(FILTERED_FORM_ID);
+    await expect(canvas.getByRole("option", { name: "VAT invoice", selected: true })).toBeInTheDocument();
+  }
+);

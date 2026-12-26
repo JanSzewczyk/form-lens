@@ -309,6 +309,19 @@ RefreshOfLookedUpForm.test(
   }
 );
 
+RefreshOfLookedUpForm.test(
+  "Does not turn a form picked but not applied into All forms when a refresh fails (AC17)",
+  async ({ canvas, userEvent }) => {
+    const select = canvas.getByRole("combobox", { name: "Form" });
+    await userEvent.selectOptions(select, "Receipt");
+
+    await failAndRecover(canvas);
+
+    /** "" is "All forms": applying it would also drop the filter the list is using. */
+    await expect(select).not.toHaveValue("");
+  }
+);
+
 /** Stands for one failed refresh after another: each click hands the list a new error. */
 function RepeatedlyFailingList({ params }: React.ComponentProps<typeof JobList>) {
   const [failures, setFailures] = React.useState(1);

@@ -48,7 +48,8 @@ export function parseJobListParams(searchParams: Record<string, string | Array<s
     page: Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? Math.min(parsedPage, MAX_PAGE) : 1,
     sort: sort.success ? sort.data : listExtractionsParamsSortDefault,
     status: knownStatuses([searchParams.status ?? []].flat()),
-    templateId: isTemplateId(templateId) ? templateId : null
+    /** In the API's spelling, so it matches the id of a form option. */
+    templateId: isTemplateId(templateId) ? templateId.toLowerCase() : null
   };
 }
 

@@ -59,7 +59,7 @@ export async function listTemplates({
 
 /**
  * The id and name of one form, within the limit of a list page: a list filtered by a form that is not among its options
- * waits for this. The id is the API's spelling of it. The caller decides what a failure means and logs it.
+ * waits for this. The caller decides what a failure means and logs it.
  */
 export async function getFormOption(id: string): Promise<ApiResult<{ id: string; name: string }>> {
   if (!isTemplateId(id)) {

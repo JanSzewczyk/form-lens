@@ -183,26 +183,27 @@ describe("JobsPage form outside the options", () => {
     expect(html).not.toContain("Selected form");
   });
 
-  test("filters by the id the API returns for an upper-case one", async () => {
+  test("looks up and filters by an upper-case id in the API's lower case", async () => {
     givenForms();
     givenFormLookup({ id: UNKNOWN_FORM_ID, name: "Newest form" });
     givenJobs([]);
 
     const html = await renderHtml({ form: UNKNOWN_FORM_ID.toUpperCase() });
 
+    expect(formLookups).toEqual([expect.stringContaining(`/v1/templates/${UNKNOWN_FORM_ID}`)]);
     expect(jobQueries[0]?.get("template_id")).toBe(UNKNOWN_FORM_ID);
     expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Newest form</option>`);
   });
 
-  test("offers a listed form once when the URL has its id in upper case", async () => {
+  test("takes a listed form with an upper-case id from the options, without a lookup", async () => {
     givenForms();
-    givenFormLookup(KNOWN_FORM);
     givenJobs([]);
 
     const html = await renderHtml({ form: KNOWN_FORM.id.toUpperCase() });
 
     expect(jobQueries[0]?.get("template_id")).toBe(KNOWN_FORM.id);
     expect(html.match(/>Purchase order<\/option>/g)).toHaveLength(1);
+    expect(formLookups).toEqual([]);
   });
 
   test.each([[500], [503]])("keeps the filter and warns when the lookup answers %i", async (status) => {
@@ -243,6 +244,22 @@ describe("JobsPage form outside the options", () => {
 
     expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Newest form</option>`);
     expect(html).toContain(`href="/jobs?form=${UNKNOWN_FORM_ID}&amp;sort=filename"`);
+  });
+
+  /** A new value gives the filter form a new key, which drops unapplied changes and the focus on its controls. */
+  test("keeps the value of the form filter for an upper-case id when a later load cannot list the forms", async () => {
+    function selectedValueOf(html: string) {
+      return /<option value="([^"]*)" selected="">/.exec(html)?.[1];
+    }
+    givenForms();
+    givenJobs([]);
+    const searchParams = { form: KNOWN_FORM.id.toUpperCase() };
+    const loaded = await renderHtml(searchParams);
+    server.use(http.get(apiUrl("/v1/templates"), () => problem(503)));
+
+    const failed = await renderHtml(searchParams);
+
+    expect(selectedValueOf(failed)).toBe(selectedValueOf(loaded));
   });
 
   test("looks up no form that is among the options", async () => {

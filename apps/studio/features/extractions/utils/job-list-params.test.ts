@@ -63,6 +63,10 @@ describe("parseJobListParams", () => {
     expect(params).toMatchObject({ status: [completed, failed], templateId: FORM_ID });
   });
 
+  test("reads an upper-case form id in the lower case of the API's ids", () => {
+    expect(parseJobListParams({ form: FORM_ID.toUpperCase() }).templateId).toBe(FORM_ID);
+  });
+
   test("takes the first value of a repeated single-value parameter", () => {
     const params = parseJobListParams({
       form: [FORM_ID, OTHER_FORM_ID],

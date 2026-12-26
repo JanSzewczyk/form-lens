@@ -41,9 +41,8 @@ async function loadFormFilter(templateId: string | null) {
       .warn("Failed to load the selected form");
     return { forms: options, templateId };
   }
-  /** The URL may spell a listed id in upper case. First, where "Selected form" stands when the lookup fails. */
-  const isListed = options.some(({ id }) => id === form.id);
-  return { forms: isListed ? options : [form, ...options], templateId: form.id };
+  /** First, where "Selected form" stands when the lookup fails. */
+  return { forms: [form, ...options], templateId };
 }
 
 /** A down or failing API is a state of the list, not an error page: the page still renders. */

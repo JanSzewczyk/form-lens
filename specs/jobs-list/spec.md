@@ -1,7 +1,7 @@
 # Feature: Jobs List In Studio
 
 **Branch:** feature/jobs-list
-**Status:** planned  <!-- draft → clarified → planned → in-progress → done; each /sdd command advances it -->
+**Status:** done  <!-- draft → clarified → planned → in-progress → done; each /sdd command advances it -->
 **Type:** feat  <!-- feat | fix | chore | refactor | docs -->
 **Size:** L  <!-- S | M | L: how much research and plan review /sdd:clarify and /sdd:tasks run -->
 **Owner:** JanSzewczyk
@@ -39,28 +39,28 @@ Studio users can see all their extraction jobs in one filterable, paged list and
 
 <!-- Concrete, measurable. Each AC maps to one test. Ids are stable: never renumber or reuse one. -->
 
-- [ ] AC1: given stored jobs → `/jobs` shows one row per job on the page with file name, form name, status, submitted and finished, newest first — verified by a Studio page test with a mocked list.
-- [ ] AC2: given a row → activating it opens `/jobs/[id]` of that job — verified by a Studio component test of the row link.
-- [ ] AC3: given more jobs than one page → next / previous change the rows and the position, and the URL carries the page; reloading the URL shows the same page — verified by a Studio page test with URL params.
-- [ ] AC4: given the first page → "previous" is disabled; given the last page → "next" is disabled — verified by a Studio component test of the pager.
-- [ ] AC5: given `status` filter values `pending` and `running` → only those jobs are listed, and the total counts only them — verified by a Studio params test and an API test with repeated `status`.
-- [ ] AC6: given a form filter → only that form's jobs are listed; combined with a status filter, both apply — verified by a Studio params test and an API test with `template_id`.
-- [ ] AC7: given a changed filter on page 3 → the list returns to page 1 — verified by a Studio params test of the filter links.
-- [ ] AC8: given a click on the "File name" header → rows are ordered by file name ascending across all pages, the header shows the direction, and the URL carries the sort; a second click → descending — verified by a Studio component test of the header link and `aria-sort`.
-- [ ] AC9: given each sortable column (file name, form name, status, submitted, finished) → the rows come back ordered by it in both directions — verified by an API repository contract test per column and direction.
-- [ ] AC10: given a sort change on page 3 → the list returns to page 1 — verified by a Studio params test of the sort links.
-- [ ] AC11: given a sort and filters together → the rows are filtered, then sorted, and the total matches the filter — verified by an API test combining `status`, `template_id` and `sort`.
-- [ ] AC12: given `GET /v1/extractions?sort=filename&order=asc` → 200, items ordered by file name ascending, `total` unchanged by the sort — verified by an API test of `GET /v1/extractions`.
-- [ ] AC13: given jobs with equal sort values spanning two pages → no job appears on both pages and none is missing — verified by an API repository contract test with equal values across two pages.
-- [ ] AC14: given `sort=unknown` or `order=sideways` → 422 Problem Details — verified by an API parametrized 422 test.
-- [ ] AC15: given no sort parameters → the order is `created_at` descending, as before this feature — verified by the existing API ordering tests, unchanged.
-- [ ] AC16: given no jobs → an empty state; given filters that match nothing → a "no match" state with a way to clear the filters — verified by a Studio component test and a story.
-- [ ] AC17: given the list request fails → an error state with a retry; the filters and sort stay — verified by a Studio component test and a story with a failing API.
-- [ ] AC18: given an unfinished job on the page → its status updates without reloading; given all jobs finished → refreshing stops; given a hidden tab → refreshing pauses — verified by a Studio hook test with fake timers and a story.
-- [ ] AC19: given a job with no file name or no finish time → the cell shows a placeholder — verified by a Studio component test.
-- [ ] AC20: `apps/api/openapi.json` and `packages/api-client/src/generated` carry the sort parameters; `make check`, `generate:check` and the Studio checks pass — verified by `make check`, `make openapi-check`, `npm run generate:check -w @form-lens/api-client` and the Studio checks.
-- [ ] AC21: given jobs with and without a file name and `sort=filename` → jobs without one come last for both `order=asc` and `order=desc` — verified by an API repository contract test run against SQLite and the fake.
-- [ ] AC22: given a polled refresh that changes a job's status → an assistive-technology announcement (`role="status"`) names the job and the new status once; a refresh with no change announces nothing — verified by a Studio component test and a story.
+- [x] AC1: given stored jobs → `/jobs` shows one row per job on the page with file name, form name, status, submitted and finished, newest first — verified by a Studio page test with a mocked list.
+- [x] AC2: given a row → activating it opens `/jobs/[id]` of that job — verified by a Studio component test of the row link.
+- [x] AC3: given more jobs than one page → next / previous change the rows and the position, and the URL carries the page; reloading the URL shows the same page — verified by a Studio page test with URL params.
+- [x] AC4: given the first page → "previous" is disabled; given the last page → "next" is disabled — verified by a Studio component test of the pager.
+- [x] AC5: given `status` filter values `pending` and `running` → only those jobs are listed, and the total counts only them — verified by a Studio params test and an API test with repeated `status`.
+- [x] AC6: given a form filter → only that form's jobs are listed; combined with a status filter, both apply — verified by a Studio params test and an API test with `template_id`.
+- [x] AC7: given a changed filter on page 3 → the list returns to page 1 — verified by a Studio params test of the filter links.
+- [x] AC8: given a click on the "File name" header → rows are ordered by file name ascending across all pages, the header shows the direction, and the URL carries the sort; a second click → descending — verified by a Studio component test of the header link and `aria-sort`.
+- [x] AC9: given each sortable column (file name, form name, status, submitted, finished) → the rows come back ordered by it in both directions — verified by an API repository contract test per column and direction.
+- [x] AC10: given a sort change on page 3 → the list returns to page 1 — verified by a Studio params test of the sort links.
+- [x] AC11: given a sort and filters together → the rows are filtered, then sorted, and the total matches the filter — verified by an API test combining `status`, `template_id` and `sort`.
+- [x] AC12: given `GET /v1/extractions?sort=filename&order=asc` → 200, items ordered by file name ascending, `total` unchanged by the sort — verified by an API test of `GET /v1/extractions`.
+- [x] AC13: given jobs with equal sort values spanning two pages → no job appears on both pages and none is missing — verified by an API repository contract test with equal values across two pages.
+- [x] AC14: given `sort=unknown` or `order=sideways` → 422 Problem Details — verified by an API parametrized 422 test.
+- [x] AC15: given no sort parameters → the order is `created_at` descending, as before this feature — verified by the existing API ordering tests, unchanged.
+- [x] AC16: given no jobs → an empty state; given filters that match nothing → a "no match" state with a way to clear the filters — verified by a Studio component test and a story.
+- [x] AC17: given the list request fails → an error state with a retry; the filters and sort stay — verified by a Studio component test and a story with a failing API.
+- [x] AC18: given an unfinished job on the page → its status updates without reloading; given all jobs finished → refreshing stops; given a hidden tab → refreshing pauses — verified by a Studio hook test with fake timers and a story.
+- [x] AC19: given a job with no file name or no finish time → the cell shows a placeholder — verified by a Studio component test.
+- [x] AC20: `apps/api/openapi.json` and `packages/api-client/src/generated` carry the sort parameters; `make check`, `generate:check` and the Studio checks pass — verified by `make check`, `make openapi-check`, `npm run generate:check -w @form-lens/api-client` and the Studio checks.
+- [x] AC21: given jobs with and without a file name and `sort=filename` → jobs without one come last for both `order=asc` and `order=desc` — verified by an API repository contract test run against SQLite and the fake.
+- [x] AC22: given a polled refresh that changes a job's status → an assistive-technology announcement (`role="status"`) names the job and the new status once; a refresh with no change announces nothing — verified by a Studio component test and a story.
 
 ## Edge cases
 

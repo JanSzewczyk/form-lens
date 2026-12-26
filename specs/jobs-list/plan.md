@@ -1,7 +1,7 @@
 # Plan: Jobs List In Studio
 
 **Spec:** `specs/jobs-list/spec.md`
-**Status:** tasks-ready
+**Status:** done
 
 ## High-level approach
 

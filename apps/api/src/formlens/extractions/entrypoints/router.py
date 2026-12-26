@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 
-from formlens.extractions.domain.model import ExtractionStatus
+from formlens.extractions.domain.model import ExtractionSort, ExtractionStatus, SortOrder
 from formlens.extractions.entrypoints.dependencies import (
     get_extraction_service,
     read_template_id,
@@ -122,14 +122,34 @@ def list_extractions(
             examples=["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
         ),
     ] = None,
+    sort: Annotated[
+        ExtractionSort,
+        Query(
+            description="The field the list is ordered by. `status` is ordered alphabetically. Extractions without "
+            "a value in the field (no `filename`, not finished) come last in both directions.",
+            examples=["filename"],
+        ),
+    ] = ExtractionSort.CREATED_AT,
+    order: Annotated[
+        SortOrder,
+        Query(description="The direction of the ordering.", examples=["asc"]),
+    ] = SortOrder.DESC,
 ) -> ExtractionPage:
-    """List extractions, newest first, one page at a time.
+    """List extractions, newest first by default, one page at a time.
 
     `status` and `template_id` narrow the list; a status given more than once matches any of them, and both
-    filters must match. `total` counts every match across all pages. A finished extraction whose result expired
-    is not listed, as `GET /v1/extractions/{extraction_id}` does not find it.
+    filters must match. `sort` and `order` change the order; text is compared by code point, so upper case
+    comes before lower case. `total` counts every match across all pages. A finished extraction whose result
+    expired is not listed, as `GET /v1/extractions/{extraction_id}` does not find it.
     """
-    items, total = service.page(statuses=status or [], template_id=template_id, limit=page.limit, offset=page.offset)
+    items, total = service.page(
+        statuses=status or [],
+        template_id=template_id,
+        sort=sort,
+        order=order,
+        limit=page.limit,
+        offset=page.offset,
+    )
     return ExtractionPage(
         items=[ExtractionResponse.from_domain(item) for item in items],
         total=total,

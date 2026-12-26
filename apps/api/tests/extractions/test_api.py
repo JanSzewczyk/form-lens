@@ -513,7 +513,14 @@ def test_the_three_routes_are_in_the_spec_with_their_statuses(client: TestClient
         "get_extraction",
     )
     assert sorted(listing["responses"]) == ["200", "422"]
-    assert {parameter["name"] for parameter in listing["parameters"]} == {"limit", "offset", "status", "template_id"}
+    assert {parameter["name"] for parameter in listing["parameters"]} == {
+        "limit",
+        "offset",
+        "status",
+        "template_id",
+        "sort",
+        "order",
+    }
     assert sorted(post["responses"]) == ["202", "400", "404", "413", "415", "422", "503"]
     assert "Location" in post["responses"]["202"]["headers"]
     assert "Retry-After" in post["responses"]["503"]["headers"]
@@ -830,9 +837,12 @@ def put(
     created_at: datetime | None = None,
     finished_at: datetime | None = None,
     filename: str | None = None,
+    template_name: str = "Invoice",
 ) -> Extraction:
     """Store extraction number `n` as it is given, `n` seconds after `NOW`, the way the service stores one."""
-    snapshot = TemplateSnapshotFactory.build(template_id=UUID(template_id) if template_id else TEMPLATE_ID)
+    snapshot = TemplateSnapshotFactory.build(
+        template_id=UUID(template_id) if template_id else TEMPLATE_ID, name=template_name
+    )
     extraction = ExtractionFactory.build(
         id=UUID(int=n),
         status=status,
@@ -991,6 +1001,8 @@ def test_the_extractions_of_a_deleted_template_are_still_listed(client: TestClie
         pytest.param({"limit": 0}, id="limit-0"),
         pytest.param({"limit": 101}, id="limit-101"),
         pytest.param({"offset": -1}, id="offset-negative"),
+        pytest.param({"sort": "unknown"}, id="sort-unknown"),
+        pytest.param({"order": "sideways"}, id="order-sideways"),
     ],
 )
 def test_an_invalid_filter_or_page_parameter_is_a_422_problem(client: TestClient, params: dict[str, Any]) -> None:
@@ -1098,6 +1110,13 @@ def test_the_limit_and_offset_at_their_edges_are_accepted_and_echoed(
         pytest.param([("status", "")], id="status-empty"),
         pytest.param([("status", "FAILED")], id="status-wrong-case"),
         pytest.param([("template_id", "")], id="template-id-empty"),
+        pytest.param([("sort", "")], id="sort-empty"),
+        pytest.param([("sort", "FILENAME")], id="sort-wrong-case"),
+        pytest.param([("sort", "started_at")], id="sort-by-a-field-that-is-not-sortable"),
+        pytest.param([("sort", "filename"), ("sort", "status")], id="sort-twice"),
+        pytest.param([("order", "")], id="order-empty"),
+        pytest.param([("order", "DESC")], id="order-wrong-case"),
+        pytest.param([("order", "asc"), ("order", "desc")], id="order-twice"),
     ],
 )
 def test_more_invalid_list_parameters_are_a_422_problem_and_list_nothing(
@@ -1121,6 +1140,92 @@ def test_the_list_follows_creation_time_not_the_order_of_ids_or_of_insertion(app
     response = client.get(URL)
 
     assert ids_of(response) == [str(UUID(int=n)) for n in (1, 2, 3)]
+
+
+@pytest.mark.parametrize(
+    ("sort", "expected"),
+    [
+        pytest.param("filename", [2, 3, 1], id="filename"),
+        pytest.param("template_name", [3, 1, 2], id="template-name"),
+        pytest.param("status", [3, 2, 1], id="status"),
+        pytest.param("created_at", [1, 2, 3], id="created-at"),
+        pytest.param("finished_at", [1, 3, 2], id="finished-at"),
+    ],
+)
+def test_the_list_can_be_ordered_by_each_field_and_the_total_is_unchanged(
+    app: FastAPI, client: TestClient, sort: str, expected: list[int]
+) -> None:
+    finished = datetime.now(UTC)  # a result that has not expired
+    rows = [
+        (1, "c.pdf", "Bravo", ExtractionStatus.FAILED, finished),
+        (2, "a.pdf", "Charlie", ExtractionStatus.COMPLETED, finished + timedelta(seconds=4)),
+        (3, "b.pdf", "Alpha", ExtractionStatus.CANCELLED, finished + timedelta(seconds=2)),
+    ]
+    for n, filename, template_name, status, finished_at in rows:
+        put(app, n, filename=filename, template_name=template_name, status=status, finished_at=finished_at)
+
+    response = client.get(URL, params={"sort": sort, "order": "asc"})
+
+    assert response.status_code == 200
+    assert ids_of(response) == [str(UUID(int=n)) for n in expected]
+    assert response.json()["total"] == 3
+
+
+def test_the_list_is_filtered_and_then_sorted_and_the_total_follows_the_filter(
+    app: FastAPI, client: TestClient
+) -> None:
+    other = str(UUID(int=0xDEF))
+    put(app, 1, filename="c.pdf")
+    put(app, 2, filename="a.pdf")
+    put(app, 3, filename="0.pdf", template_id=other)
+    put(app, 4, filename="b.pdf", status=ExtractionStatus.FAILED, finished_at=datetime.now(UTC))
+
+    response = client.get(
+        URL, params={"status": "pending", "template_id": str(TEMPLATE_ID), "sort": "filename", "order": "asc"}
+    )
+
+    assert ids_of(response) == [str(UUID(int=n)) for n in (2, 1)]
+    assert response.json()["total"] == 2
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        pytest.param({"sort": "filename"}, [2, 1, 3], id="sort-alone-is-descending"),
+        pytest.param({"order": "asc"}, [3, 1, 2], id="order-alone-is-by-creation-time"),
+    ],
+)
+def test_sort_and_order_each_have_their_own_default(
+    app: FastAPI, client: TestClient, params: dict[str, str], expected: list[int]
+) -> None:
+    for n, filename, created in ((1, "b.pdf", 20), (2, "c.pdf", 30), (3, "a.pdf", 10)):
+        put(app, n, filename=filename, created_at=NOW + timedelta(seconds=created))
+
+    response = client.get(URL, params=params)
+
+    assert ids_of(response) == [str(UUID(int=n)) for n in expected]
+
+
+def test_two_statuses_and_a_template_are_filtered_then_sorted_then_paged(app: FastAPI, client: TestClient) -> None:
+    put(app, 1, filename="b.pdf")
+    put(app, 2, filename="d.pdf", status=ExtractionStatus.RUNNING)
+    put(app, 3, filename="a.pdf", status=ExtractionStatus.RUNNING)
+    put(app, 4, filename="z.pdf", template_id=str(UUID(int=0xDEF)))
+    put(app, 5, filename="y.pdf", status=ExtractionStatus.FAILED, finished_at=datetime.now(UTC))
+    params: list[tuple[str, str | int | float | bool | None]] = [
+        ("status", "pending"),
+        ("status", "running"),
+        ("template_id", str(TEMPLATE_ID)),
+        ("sort", "filename"),
+        ("order", "desc"),
+        ("limit", 2),
+    ]
+
+    first = client.get(URL, params=params)
+    second = client.get(URL, params=[*params, ("offset", 2)])
+
+    assert (ids_of(first), first.json()["total"]) == ([str(UUID(int=n)) for n in (2, 1)], 3)
+    assert (ids_of(second), second.json()["total"]) == ([str(UUID(int=3))], 3)
 
 
 def test_a_failed_extraction_past_its_time_to_live_is_neither_listed_nor_counted_under_a_status_filter(

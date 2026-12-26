@@ -12,10 +12,25 @@ from formlens.extractions.domain.exceptions import (
     UploadEmpty,
     UploadUnsupported,
 )
-from formlens.extractions.domain.model import Extraction, ExtractionStatus, RecoveryCounts, TemplateSnapshot
+from formlens.extractions.domain.model import (
+    Extraction,
+    ExtractionSort,
+    ExtractionStatus,
+    RecoveryCounts,
+    SortOrder,
+    TemplateSnapshot,
+)
 
 PDF = b"%PDF-1.7 a document"
 RETRY_AFTER = 30
+
+SORT_VALUES: dict[ExtractionSort, Callable[[Extraction], Any]] = {
+    ExtractionSort.FILENAME: lambda row: row.filename,
+    ExtractionSort.TEMPLATE_NAME: lambda row: row.template.name,
+    ExtractionSort.STATUS: lambda row: row.status.value,
+    ExtractionSort.CREATED_AT: lambda row: row.created_at,
+    ExtractionSort.FINISHED_AT: lambda row: row.finished_at,
+}
 
 
 class FakeClock:
@@ -59,6 +74,8 @@ class FakeExtractionRepository:
         statuses: frozenset[ExtractionStatus],
         template_id: UUID | None,
         finished_after: datetime,
+        sort: ExtractionSort,
+        order: SortOrder,
         limit: int,
         offset: int,
     ) -> tuple[list[Extraction], int]:
@@ -70,8 +87,15 @@ class FakeExtractionRepository:
                 and (not statuses or row.status in statuses)
                 and (template_id is None or row.template.template_id == template_id)
             ]
-        matching.sort(key=lambda row: (row.created_at, row.id), reverse=True)
-        return matching[offset : offset + limit], len(matching)
+        value, descending = SORT_VALUES[sort], order is SortOrder.DESC
+        # Two sorts: the empty values stay last in both directions, and None is never compared with a value.
+        present = sorted(
+            (row for row in matching if value(row) is not None),
+            key=lambda row: (value(row), row.id),
+            reverse=descending,
+        )
+        empty = sorted((row for row in matching if value(row) is None), key=lambda row: row.id, reverse=descending)
+        return (present + empty)[offset : offset + limit], len(matching)
 
     def read_input(self, extraction_id: UUID) -> bytes | None:
         with self._lock:

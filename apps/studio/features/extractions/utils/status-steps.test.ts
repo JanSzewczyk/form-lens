@@ -1,11 +1,17 @@
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { describe, expect, test } from "vitest";
 
-import { getStatusSummary, StatusStepState } from "./status-steps";
+import { BADGE, getStatusSummary, StatusStepState } from "./status-steps";
 
 function statesOf(status: ExtractionStatus) {
   return getStatusSummary(status).steps.map((step) => [step.title, step.state]);
 }
+
+describe("BADGE", () => {
+  test.each(ExtractionStatus.options)("gives the %s status the badge of its summary", (status) => {
+    expect(BADGE[status]).toEqual(getStatusSummary(status).badge);
+  });
+});
 
 describe("getStatusSummary", () => {
   test("shows Uploaded done and Waiting in queue current for a pending extraction, badge Waiting (AC19)", () => {

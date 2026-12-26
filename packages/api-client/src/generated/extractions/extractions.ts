@@ -49,11 +49,12 @@ export const getListExtractionsUrl = (params?: ListExtractionsParams,) => {
 }
 
 /**
- * List extractions, newest first, one page at a time.
+ * List extractions, newest first by default, one page at a time.
  *
  * `status` and `template_id` narrow the list; a status given more than once matches any of them, and both
- * filters must match. `total` counts every match across all pages. A finished extraction whose result expired
- * is not listed, as `GET /v1/extractions/{extraction_id}` does not find it.
+ * filters must match. `sort` and `order` change the order; text is compared by code point, so upper case
+ * comes before lower case. `total` counts every match across all pages. A finished extraction whose result
+ * expired is not listed, as `GET /v1/extractions/{extraction_id}` does not find it.
  * @summary List Extractions
  */
 export const listExtractions = (params?: ListExtractionsParams, options?: CallOptions) =>

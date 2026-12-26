@@ -503,6 +503,27 @@ describe("JobsPage refresher", () => {
     expect(refresher.props.isLoadFailed).toBe(true);
   });
 
+  test.each<[string, SearchParams, { lookupStatus?: number; hasOptions?: boolean }, boolean]>([
+    ["no form filter", {}, {}, false],
+    ["a listed form", { form: KNOWN_FORM.id }, {}, false],
+    ["an unknown form", { form: UNKNOWN_FORM_ID }, { lookupStatus: 404 }, false],
+    ["a failed lookup", { form: UNKNOWN_FORM_ID }, { lookupStatus: 503 }, true],
+    ["unlisted options", { form: KNOWN_FORM.id }, { hasOptions: false }, true],
+    ["unlisted options without a form filter", {}, { hasOptions: false }, false]
+  ])("tells the refresher whether the form filter is unverified with %s", async (_, searchParams, api, expected) => {
+    const { lookupStatus = 404, hasOptions = true } = api;
+    givenForms();
+    givenFormLookup({ status: lookupStatus });
+    if (!hasOptions) {
+      server.use(http.get(apiUrl("/v1/templates"), () => problem(503)));
+    }
+    givenJobs([]);
+
+    const { refresher } = await listAndRefresher(searchParams);
+
+    expect(refresher.props.isFilterUnverified).toBe(expected);
+  });
+
   test("tells an empty list from a failed load", async () => {
     givenForms();
     givenJobs([]);

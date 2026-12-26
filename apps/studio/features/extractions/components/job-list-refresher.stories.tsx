@@ -50,7 +50,7 @@ function RefreshedPage({ initial, answers }: { initial: Jobs; answers: Array<Job
   return (
     <>
       <p>Refreshes: {page.refreshes}</p>
-      <JobListRefresher isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
+      <JobListRefresher isFilterUnverified={false} isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
     </>
   );
 }
@@ -98,7 +98,7 @@ function waitPastInterval() {
 }
 
 const meta = preview.meta({
-  args: { isLoadFailed: false, jobs: [INVOICE_PENDING], viewKey: VIEW },
+  args: { isFilterUnverified: false, isLoadFailed: false, jobs: [INVOICE_PENDING], viewKey: VIEW },
   beforeEach: () => {
     getRouter().refresh.mockClear();
     lookupSpy.mockClear();
@@ -240,7 +240,7 @@ function RerenderedPage({ initial }: { initial: Jobs }) {
   return (
     <>
       <p>New arrays: {page.renders}</p>
-      <JobListRefresher isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
+      <JobListRefresher isFilterUnverified={false} isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
     </>
   );
 }
@@ -259,7 +259,7 @@ NewArrayEveryRender.test("A new jobs array does not restart the 3 s timer (AC18)
 /** Suspends until the server render answers, so the transition that asked for it stays pending. */
 function ServerRender({ initial, answer }: { initial: Jobs; answer: Promise<Jobs> | null }) {
   const jobs = answer === null ? initial : React.use(answer);
-  return <JobListRefresher isLoadFailed={false} jobs={jobs} viewKey={VIEW} />;
+  return <JobListRefresher isFilterUnverified={false} isLoadFailed={false} jobs={jobs} viewKey={VIEW} />;
 }
 
 /** Answers the pending refresh of `SlowPage`; set by the mocked `router.refresh`. */
@@ -304,7 +304,7 @@ SlowRefresh.test(
   }
 );
 
-type Step = { jobs: Jobs; viewKey?: string; isLoadFailed?: boolean };
+type Step = { jobs: Jobs; viewKey?: string; isLoadFailed?: boolean; isFilterUnverified?: boolean };
 
 /**
  * Stands for the renders that keep the refresher mounted (a refresh, another page or filter, a failed load): the button
@@ -312,14 +312,19 @@ type Step = { jobs: Jobs; viewKey?: string; isLoadFailed?: boolean };
  */
 function SteppedPage({ steps }: { steps: Array<Step> }) {
   const [index, setIndex] = React.useState(0);
-  const { jobs, viewKey = VIEW, isLoadFailed = false } = steps[index] ?? { jobs: [] };
+  const { jobs, viewKey = VIEW, isLoadFailed = false, isFilterUnverified = false } = steps[index] ?? { jobs: [] };
 
   return (
     <>
       <button onClick={() => setIndex((current) => current + 1)} type="button">
         Next render
       </button>
-      <JobListRefresher isLoadFailed={isLoadFailed} jobs={jobs} viewKey={viewKey} />
+      <JobListRefresher
+        isFilterUnverified={isFilterUnverified}
+        isLoadFailed={isLoadFailed}
+        jobs={jobs}
+        viewKey={viewKey}
+      />
     </>
   );
 }
@@ -684,7 +689,7 @@ StatusChangeAcrossFailedLoads.test(
  */
 function OutagePage({ initial, answers }: { initial: Jobs; answers: Array<Step> }) {
   const [page, setPage] = React.useState<{ step: Step; refreshes: number }>({ refreshes: 0, step: { jobs: initial } });
-  const { jobs, viewKey = VIEW, isLoadFailed = false } = page.step;
+  const { jobs, viewKey = VIEW, isLoadFailed = false, isFilterUnverified = false } = page.step;
 
   React.useEffect(() => {
     getRouter().refresh.mockImplementation(() =>
@@ -706,10 +711,97 @@ function OutagePage({ initial, answers }: { initial: Jobs; answers: Array<Step> 
         Change the view
       </button>
       <p>Refreshes: {page.refreshes}</p>
-      <JobListRefresher isLoadFailed={isLoadFailed} jobs={jobs} viewKey={viewKey} />
+      <p>Jobs: {jobs.length}</p>
+      <JobListRefresher
+        isFilterUnverified={isFilterUnverified}
+        isLoadFailed={isLoadFailed}
+        jobs={jobs}
+        viewKey={viewKey}
+      />
     </>
   );
 }
+
+/**
+ * The URL names a deleted form: the list shows all jobs while the lookup answers 404, and filters by the form while the
+ * lookup fails, which leaves `filtered` on the page.
+ */
+function unverifiedOutage(all: Jobs, filtered: Jobs): Array<Step> {
+  const unverified = { isFilterUnverified: true, jobs: filtered };
+  return [unverified, unverified, { jobs: all }];
+}
+
+export const UnverifiedFilterWithNoJobs = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: foundAs(INVOICE_PENDING) }),
+  render: () => <OutagePage answers={unverifiedOutage([INVOICE_PENDING], [])} initial={[INVOICE_PENDING]} />
+});
+
+UnverifiedFilterWithNoJobs.test(
+  "Keeps refreshing while an unverified filter shows no jobs, until all jobs are back (AC18)",
+  async ({ canvas }) => {
+    await refreshByReturningToTab(1);
+    await expect(await canvas.findByText("Jobs: 0")).toBeVisible();
+    await refreshByReturningToTab(2);
+    await refreshByReturningToTab(3);
+
+    await expect(await canvas.findByText("Jobs: 1")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
+  }
+);
+
+export const UnverifiedFilterWithFinishedJobs = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: foundAs(INVOICE_PENDING) }),
+  render: () => (
+    <OutagePage
+      answers={unverifiedOutage([INVOICE_PENDING, LEASE_COMPLETED], [LEASE_COMPLETED])}
+      initial={[INVOICE_PENDING, LEASE_COMPLETED]}
+    />
+  )
+});
+
+UnverifiedFilterWithFinishedJobs.test(
+  "Keeps refreshing while an unverified filter shows only finished jobs, until all jobs are back (AC18)",
+  async ({ canvas }) => {
+    await refreshByReturningToTab(1);
+    await expect(await canvas.findByText("Jobs: 1")).toBeVisible();
+    await refreshByReturningToTab(2);
+    await refreshByReturningToTab(3);
+
+    await expect(await canvas.findByText("Jobs: 2")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
+  }
+);
+
+export const UnverifiedFilterAfterAllFinished = meta.story({
+  render: () => (
+    <SteppedPage steps={[{ jobs: [INVOICE_COMPLETED] }, { isFilterUnverified: true, jobs: [LEASE_COMPLETED] }]} />
+  )
+});
+
+UnverifiedFilterAfterAllFinished.test(
+  "Does not refresh an unverified filter after every job had finished (AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 1, userEvent.click);
+
+    returnToTab();
+    await waitPastInterval();
+
+    await expect(getRouter().refresh).not.toHaveBeenCalled();
+  }
+);
+
+export const FailedLoadAfterUnverifiedUnfinishedJob = meta.story({
+  render: () => <SteppedPage steps={[{ isFilterUnverified: true, jobs: [INVOICE_PENDING] }, FAILED_LOAD]} />
+});
+
+FailedLoadAfterUnverifiedUnfinishedJob.test(
+  "Keeps refreshing a failed load after an unverified one with an unfinished job (AC17, AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 1, userEvent.click);
+
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled(), { timeout: 5000 });
+  }
+);
 
 export const RecoveryByRefreshAlone = meta.story({
   render: () => (

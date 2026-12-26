@@ -10,6 +10,8 @@ type JobListRefresherProps = {
   viewKey: string;
   /** The list could not be loaded, so an empty `jobs` says nothing about the jobs. */
   isLoadFailed: boolean;
+  /** The form filter could not be checked, so `jobs` may be those of a form that does not exist. */
+  isFilterUnverified: boolean;
 };
 
 /**
@@ -17,8 +19,8 @@ type JobListRefresherProps = {
  * in every state of the list, so the last change is still announced after the refreshing stops. The live region is not
  * atomic, so only the added announcement is read and the earlier ones are not repeated.
  */
-export function JobListRefresher({ jobs, viewKey, isLoadFailed }: JobListRefresherProps) {
-  useJobListRefresh({ isLoadFailed, jobs });
+export function JobListRefresher({ jobs, viewKey, isLoadFailed, isFilterUnverified }: JobListRefresherProps) {
+  useJobListRefresh({ isFilterUnverified, isLoadFailed, jobs });
   const announcements = useJobListAnnouncements({ isLoadFailed, jobs, viewKey });
 
   return (

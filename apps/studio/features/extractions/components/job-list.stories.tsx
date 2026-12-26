@@ -313,12 +313,12 @@ RefreshOfLookedUpForm.test(
   "Does not turn a form picked but not applied into All forms when a refresh fails (AC17)",
   async ({ canvas, userEvent }) => {
     const select = canvas.getByRole("combobox", { name: "Form" });
-    await userEvent.selectOptions(select, "Receipt");
+    const picked = canvas.getByRole<HTMLOptionElement>("option", { name: "Receipt" }).value;
+    await userEvent.selectOptions(select, picked);
 
     await failAndRecover(canvas);
 
-    /** "" is "All forms": applying it would also drop the filter the list is using. */
-    await expect(select).not.toHaveValue("");
+    await expect(select).toHaveValue(picked);
   }
 );
 

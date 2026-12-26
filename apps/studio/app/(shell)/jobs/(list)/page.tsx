@@ -18,31 +18,31 @@ export const dynamic = "force-dynamic";
 /**
  * The forms offered by the filter and the form to filter by. The options are only the first forms of the API, so a
  * chosen one that is not among them is looked up: a form that does not exist is ignored, and one that cannot be checked
- * stays the filter, so that a failed refresh does not show all jobs.
+ * stays the filter, marked as unverified, so that a failed refresh does not show all jobs.
  */
 async function loadFormFilter(templateId: string | null) {
   const [optionsError, options] = await listFormOptions();
   if (optionsError) {
     log.withError(optionsError).withMetadata(optionsError.logContext).warn("Failed to load the form options");
-    return { forms: [], templateId };
+    return { forms: [], isUnverified: templateId !== null, templateId };
   }
   if (templateId === null || options.some(({ id }) => id === templateId)) {
-    return { forms: options, templateId };
+    return { forms: options, isUnverified: false, templateId };
   }
 
   const [error, form] = await getFormOption(templateId);
   if (error?.isNotFound) {
-    return { forms: options, templateId: null };
+    return { forms: options, isUnverified: false, templateId: null };
   }
   if (error) {
     log
       .withError(error)
       .withMetadata({ ...error.logContext, templateId })
       .warn("Failed to load the selected form");
-    return { forms: options, templateId };
+    return { forms: options, isUnverified: true, templateId };
   }
   /** First, where "Selected form" stands when the lookup fails. */
-  return { forms: [form, ...options], templateId };
+  return { forms: [form, ...options], isUnverified: false, templateId };
 }
 
 /** A down or failing API is a state of the list, not an error page: the page still renders. */
@@ -54,7 +54,7 @@ async function loadData(searchParams: PageProps<"/jobs">["searchParams"]) {
   const params =
     requested.templateId === null ? requested : { ...requested, templateId: (await formFilterRequest).templateId };
 
-  const [{ forms }, result] = await Promise.all([formFilterRequest, listExtractions(params)]);
+  const [{ forms, isUnverified }, result] = await Promise.all([formFilterRequest, listExtractions(params)]);
   const [jobsError, jobPage] = result;
   if (jobsError) {
     log
@@ -65,6 +65,7 @@ async function loadData(searchParams: PageProps<"/jobs">["searchParams"]) {
 
   return {
     forms,
+    isFilterUnverified: isUnverified,
     isLoadFailed: jobsError !== null,
     params,
     /** Only what the refresher compares: the whole job would be sent to the browser. */
@@ -76,7 +77,8 @@ async function loadData(searchParams: PageProps<"/jobs">["searchParams"]) {
 }
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
-  const { forms, isLoadFailed, params, refreshedJobs, result, viewKey } = await loadData(searchParams);
+  const { forms, isFilterUnverified, isLoadFailed, params, refreshedJobs, result, viewKey } =
+    await loadData(searchParams);
 
   return (
     <>
@@ -86,7 +88,12 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       </div>
       <JobList forms={forms} params={params} result={result} />
       {/* Outside the list and always rendered, so it stays mounted and the last change is still announced. */}
-      <JobListRefresher isLoadFailed={isLoadFailed} jobs={refreshedJobs} viewKey={viewKey} />
+      <JobListRefresher
+        isFilterUnverified={isFilterUnverified}
+        isLoadFailed={isLoadFailed}
+        jobs={refreshedJobs}
+        viewKey={viewKey}
+      />
     </>
   );
 }

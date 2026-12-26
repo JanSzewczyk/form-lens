@@ -1,7 +1,7 @@
 import { ApiError, ApiErrorCode, ApiFailure } from "@form-lens/api-client";
 import { getExtractionResponseMock } from "@form-lens/api-client/mocks/model";
 import * as React from "react";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import preview from "~/.storybook/preview";
 import { parseJobListParams } from "~/features/extractions/utils/job-list-params";
 
@@ -241,6 +241,104 @@ RefreshUnderFocus.test(
     await expect(canvas.getByRole("region", { name: "Job list" })).toHaveFocus();
   }
 );
+
+/** Fails the refresh and recovers it, leaving the focus where it is. */
+async function failAndRecover(canvas: { getByRole(role: string, options: object): HTMLElement }) {
+  canvas.getByRole("button", { name: "Fail the refresh" }).click();
+  await waitFor(() => expect(canvas.getByRole("alert", {})).toBeVisible());
+  canvas.getByRole("button", { name: "Recover the API" }).click();
+  await waitFor(() => expect(canvas.getByRole("table", {})).toBeVisible());
+}
+
+RefreshUnderFocus.test(
+  "Keeps the focus in the list through a failure and a recovery under a focused sort link (AC17)",
+  async ({ canvas }) => {
+    canvas.getByRole("link", { name: "File name" }).focus();
+
+    await failAndRecover(canvas);
+
+    await expect(canvas.getByRole("region", { name: "Job list" })).toHaveFocus();
+  }
+);
+
+RefreshUnderFocus.test(
+  "Keeps a focused checkbox and its unapplied change through a failure and a recovery (AC17)",
+  async ({ canvas, userEvent }) => {
+    const checkbox = canvas.getByRole("checkbox", { name: "Failed" });
+    await userEvent.click(checkbox);
+
+    await failAndRecover(canvas);
+
+    await expect(canvas.getByRole("checkbox", { name: "Failed" })).toBe(checkbox);
+    await expect(checkbox).toBeChecked();
+    await expect(checkbox).toHaveFocus();
+  }
+);
+
+RefreshUnderFocus.test(
+  "Takes no focus after the user clicked outside the list, through a failure and a recovery (AC17)",
+  async ({ canvas, canvasElement, userEvent }) => {
+    canvas.getByRole("link", { name: "lease.pdf" }).focus();
+    await userEvent.click(canvasElement.ownerDocument.body);
+
+    await failAndRecover(canvas);
+
+    await expect(document.body).toHaveFocus();
+  }
+);
+
+/** A form past the first page of forms, which the page looked up and put first. */
+export const RefreshOfLookedUpForm = meta.story({
+  args: { forms: FORM_OPTIONS, params: parseJobListParams({ form: FORM_OPTIONS[0]?.id }) },
+  render: (args) => <RefreshedList {...args} />
+});
+
+RefreshOfLookedUpForm.test(
+  "Keeps the focused select, its value and its DOM node through a failure and a recovery (AC17)",
+  async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Form" });
+    const option = canvas.getByRole("option", { name: "Lease agreement" });
+    select.focus();
+
+    await failAndRecover(canvas);
+
+    await expect(canvas.getByRole("combobox", { name: "Form" })).toBe(select);
+    await expect(select).toHaveFocus();
+    await expect(select).toHaveValue(FORM_OPTIONS[0]?.id);
+    await expect(canvas.getByRole("option", { name: "Lease agreement" })).toBe(option);
+  }
+);
+
+/** Stands for one failed refresh after another: each click hands the list a new error. */
+function RepeatedlyFailingList({ params }: React.ComponentProps<typeof JobList>) {
+  const [failures, setFailures] = React.useState(1);
+
+  return (
+    <>
+      <button onClick={() => setFailures((current) => current + 1)} type="button">
+        Fail another refresh
+      </button>
+      <p>Failures: {failures}</p>
+      <JobList forms={[]} params={params} result={[UNAVAILABLE[0] as ApiError, null]} />
+    </>
+  );
+}
+
+export const FailedAgain = meta.story({
+  args: { result: UNAVAILABLE },
+  render: (args) => <RepeatedlyFailingList {...args} />
+});
+
+FailedAgain.test("Keeps the focus on the same Retry through another failed refresh (AC17)", async ({ canvas }) => {
+  const retry = canvas.getByRole("link", { name: "Retry" });
+  retry.focus();
+
+  canvas.getByRole("button", { name: "Fail another refresh" }).click();
+
+  await expect(await canvas.findByText("Failures: 2")).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Retry" })).toBe(retry);
+  await expect(retry).toHaveFocus();
+});
 
 const NEXT_FILTERED_FORM_ID = "9c2d4e6f-1a3b-4d5c-8e7f-0a1b2c3d4e5f";
 

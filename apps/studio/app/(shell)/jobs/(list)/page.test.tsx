@@ -220,6 +220,31 @@ describe("JobsPage form outside the options", () => {
     expect(log.warn).toHaveBeenCalledExactlyOnceWith("Failed to load the selected form");
   });
 
+  test.each([
+    ["a network error", () => HttpResponse.error()],
+    ["a success that is not a form", () => HttpResponse.json({ unexpected: true })]
+  ])("keeps the filter when the lookup gets %s", async (_, respond) => {
+    givenForms();
+    server.use(http.get(apiUrl("/v1/templates/:id"), respond));
+    givenJobs([]);
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID });
+
+    expect(jobQueries[0]?.get("template_id")).toBe(UNKNOWN_FORM_ID);
+    expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Selected form</option>`);
+  });
+
+  test("keeps the looked-up form selected and in Retry when the jobs cannot be loaded", async () => {
+    givenForms();
+    givenFormLookup({ id: UNKNOWN_FORM_ID, name: "Newest form" });
+    server.use(http.get(apiUrl("/v1/extractions"), () => problem(503)));
+
+    const html = await renderHtml({ form: UNKNOWN_FORM_ID, sort: "filename" });
+
+    expect(html).toContain(`<option value="${UNKNOWN_FORM_ID}" selected="">Newest form</option>`);
+    expect(html).toContain(`href="/jobs?form=${UNKNOWN_FORM_ID}&amp;sort=filename"`);
+  });
+
   test("looks up no form that is among the options", async () => {
     givenForms();
     givenJobs([]);

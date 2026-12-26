@@ -45,7 +45,7 @@ describe("JobTable", () => {
     const html = render([buildJob(), buildJob({ filename: "lease.pdf", id: "b-2" })]);
 
     expect(html.match(/<tr[\s>]/g)).toHaveLength(3);
-    expect(headers(html).map((header) => header.replace(/<[^>]*>/g, ""))).toEqual([
+    expect(headers(html).map((header) => header.split(/<[^>]*>/).join(""))).toEqual([
       "File name",
       "Form",
       "Status",
@@ -74,7 +74,7 @@ describe("JobTable", () => {
 
     const cells = (html.match(/<tr[\s>].*?<\/tr>/g) ?? [])
       .slice(1)
-      .map((row) => (row.match(/<td[\s>].*?<\/td>/g) ?? []).map((cell) => cell.replace(/<[^>]*>/g, "")));
+      .map((row) => (row.match(/<td[\s>].*?<\/td>/g) ?? []).map((cell) => cell.split(/<[^>]*>/).join("")));
     expect(cells).toEqual([
       ["invoice-march.pdf", "VAT invoice", "Completed", "18 Nov 2026, 09:05", "19 Nov 2026, 10:15"],
       ["lease.pdf", "Lease agreement", "Failed", "2 Oct 2026, 07:30", "3 Oct 2026, 08:45"]

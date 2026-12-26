@@ -74,7 +74,7 @@ async function renderHtml(searchParams: SearchParams = {}) {
 function rowsOf(html: string) {
   const body = /<tbody[^>]*>(.*?)<\/tbody>/.exec(html)?.[1] ?? "";
   return [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row = ""]) =>
-    [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell = ""]) => cell.replace(/<[^>]+>/g, ""))
+    [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell = ""]) => cell.split(/<[^>]*>/).join(""))
   );
 }
 

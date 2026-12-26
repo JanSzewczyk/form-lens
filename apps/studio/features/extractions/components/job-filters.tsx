@@ -1,6 +1,9 @@
+"use client";
+
 import { ExtractionStatus } from "@form-lens/api-client/schemas/extraction-status";
 import { Button } from "@szum-tech/design-system";
 import Link from "next/link";
+import * as React from "react";
 
 import { type JobListParams, jobListHref } from "~/features/extractions/utils/job-list-params";
 import { BADGE } from "~/features/extractions/utils/status-steps";
@@ -17,13 +20,22 @@ type JobFiltersProps = {
 export function JobFilters({ params, forms }: JobFiltersProps) {
   const { status, templateId, sort, order } = params;
   const hasFilters = status.length > 0 || templateId !== null;
-  /** A form past the first page of forms, or a deleted one, still filters the list, so the select must show it. */
-  const isUnlistedForm = templateId !== null && !forms.some((form) => form.id === templateId);
   /**
-   * One keyed list, so the selected `<option>` stays in the DOM when the forms come and go (a failed refresh has none):
-   * a removed selected option makes the browser fall back to "All forms".
+   * A failed load of the forms brings none. The last ones stay offered, because a removed selected `<option>`, applied
+   * or not yet, makes the browser fall back to "All forms". State above the `<form>`, so it outlives the form's key.
    */
-  const formOptions = isUnlistedForm ? [{ id: templateId, name: "Selected form" }, ...forms] : forms;
+  const [lastForms, setLastForms] = React.useState(forms);
+  if (forms.length > 0 && forms !== lastForms) {
+    setLastForms(forms);
+  }
+  const offeredForms = forms.length > 0 ? forms : lastForms;
+  /**
+   * The page adds a form it looked up to `forms`. One it could not check (the forms or the lookup failed) still filters
+   * the list, so the select must show it.
+   */
+  const isUnlistedForm = templateId !== null && !offeredForms.some((form) => form.id === templateId);
+  /** One keyed list, so the selected `<option>` stays in the DOM when its name comes and goes. */
+  const formOptions = isUnlistedForm ? [{ id: templateId, name: "Selected form" }, ...offeredForms] : offeredForms;
 
   return (
     <form

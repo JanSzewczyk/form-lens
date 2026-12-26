@@ -120,11 +120,36 @@ export function useJobListAnnouncements({
   return announcements;
 }
 
-/** Re-renders the route from the server while a shown job is unfinished; see `startJobListRefresh` for the rules. */
-export function useJobListRefresh(jobs: ReadonlyArray<RefreshedJob>): void {
+/**
+ * Re-renders the route from the server while a shown job is unfinished; see `startJobListRefresh` for the rules. A failed
+ * load says nothing about the jobs, and a list filtered by an unverified form may be filtered by a deleted one, so the
+ * refreshing also goes on while the last load that could be trusted had an unfinished job.
+ */
+export function useJobListRefresh({
+  jobs,
+  isLoadFailed,
+  isFilterUnverified
+}: {
+  jobs: ReadonlyArray<RefreshedJob>;
+  isLoadFailed: boolean;
+  isFilterUnverified: boolean;
+}): void {
   const router = useRouter();
+  /** A failed load has no jobs. */
+  const isUnfinishedShown = hasUnfinishedJob(jobs);
+  const isVerified = !isLoadFailed && !isFilterUnverified;
+  /** State, adjusted while rendering, because a ref must not be read there. */
+  const [verifiedHadUnfinished, setVerifiedHadUnfinished] = React.useState(() => isVerified && isUnfinishedShown);
+  const [loadedHadUnfinished, setLoadedHadUnfinished] = React.useState(() => isUnfinishedShown);
+  if (isVerified && verifiedHadUnfinished !== isUnfinishedShown) {
+    setVerifiedHadUnfinished(isUnfinishedShown);
+  }
+  if (!isLoadFailed && loadedHadUnfinished !== isUnfinishedShown) {
+    setLoadedHadUnfinished(isUnfinishedShown);
+  }
   /** The effect depends on this, not on `jobs`: every refresh brings a new array and would restart the timer. */
-  const hasUnfinished = hasUnfinishedJob(jobs);
+  const hasUnfinished =
+    isUnfinishedShown || (!isVerified && verifiedHadUnfinished) || (isLoadFailed && loadedHadUnfinished);
 
   const [isPending, startTransition] = React.useTransition();
   /** A ref, so the timer reads the current value without restarting whenever it changes. */

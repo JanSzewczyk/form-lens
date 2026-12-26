@@ -50,7 +50,7 @@ function RefreshedPage({ initial, answers }: { initial: Jobs; answers: Array<Job
   return (
     <>
       <p>Refreshes: {page.refreshes}</p>
-      <JobListRefresher isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
+      <JobListRefresher isFilterUnverified={false} isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
     </>
   );
 }
@@ -98,7 +98,7 @@ function waitPastInterval() {
 }
 
 const meta = preview.meta({
-  args: { isLoadFailed: false, jobs: [INVOICE_PENDING], viewKey: VIEW },
+  args: { isFilterUnverified: false, isLoadFailed: false, jobs: [INVOICE_PENDING], viewKey: VIEW },
   beforeEach: () => {
     getRouter().refresh.mockClear();
     lookupSpy.mockClear();
@@ -240,7 +240,7 @@ function RerenderedPage({ initial }: { initial: Jobs }) {
   return (
     <>
       <p>New arrays: {page.renders}</p>
-      <JobListRefresher isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
+      <JobListRefresher isFilterUnverified={false} isLoadFailed={false} jobs={page.jobs} viewKey={VIEW} />
     </>
   );
 }
@@ -259,7 +259,7 @@ NewArrayEveryRender.test("A new jobs array does not restart the 3 s timer (AC18)
 /** Suspends until the server render answers, so the transition that asked for it stays pending. */
 function ServerRender({ initial, answer }: { initial: Jobs; answer: Promise<Jobs> | null }) {
   const jobs = answer === null ? initial : React.use(answer);
-  return <JobListRefresher isLoadFailed={false} jobs={jobs} viewKey={VIEW} />;
+  return <JobListRefresher isFilterUnverified={false} isLoadFailed={false} jobs={jobs} viewKey={VIEW} />;
 }
 
 /** Answers the pending refresh of `SlowPage`; set by the mocked `router.refresh`. */
@@ -304,7 +304,7 @@ SlowRefresh.test(
   }
 );
 
-type Step = { jobs: Jobs; viewKey?: string; isLoadFailed?: boolean };
+type Step = { jobs: Jobs; viewKey?: string; isLoadFailed?: boolean; isFilterUnverified?: boolean };
 
 /**
  * Stands for the renders that keep the refresher mounted (a refresh, another page or filter, a failed load): the button
@@ -312,14 +312,19 @@ type Step = { jobs: Jobs; viewKey?: string; isLoadFailed?: boolean };
  */
 function SteppedPage({ steps }: { steps: Array<Step> }) {
   const [index, setIndex] = React.useState(0);
-  const { jobs, viewKey = VIEW, isLoadFailed = false } = steps[index] ?? { jobs: [] };
+  const { jobs, viewKey = VIEW, isLoadFailed = false, isFilterUnverified = false } = steps[index] ?? { jobs: [] };
 
   return (
     <>
       <button onClick={() => setIndex((current) => current + 1)} type="button">
         Next render
       </button>
-      <JobListRefresher isLoadFailed={isLoadFailed} jobs={jobs} viewKey={viewKey} />
+      <JobListRefresher
+        isFilterUnverified={isFilterUnverified}
+        isLoadFailed={isLoadFailed}
+        jobs={jobs}
+        viewKey={viewKey}
+      />
     </>
   );
 }
@@ -597,6 +602,326 @@ FailedLoad.test(
 
     await waitFor(() => expect(region).toHaveTextContent("invoice.pdf: Completed"));
     await expect(lookupSpy).toHaveBeenCalledOnce();
+  }
+);
+
+const FAILED_LOAD: Step = { isLoadFailed: true, jobs: [] };
+
+/** Hands the refresher every later step, then forgets the refreshes sent on the way. */
+async function renderSteps(button: HTMLElement, count: number, click: (element: HTMLElement) => Promise<void>) {
+  for (let step = 0; step < count; step += 1) {
+    await click(button);
+  }
+  getRouter().refresh.mockClear();
+}
+
+export const FailedLoadsWithUnfinishedJob = meta.story({
+  render: () => <SteppedPage steps={[{ jobs: [INVOICE_PENDING] }, FAILED_LOAD, FAILED_LOAD]} />
+});
+
+FailedLoadsWithUnfinishedJob.test(
+  "Keeps refreshing through failed loads while the last good one had an unfinished job (AC17, AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 2, userEvent.click);
+
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled(), { timeout: 5000 });
+  }
+);
+
+export const FailedLoadAfterAllFinished = meta.story({
+  render: () => <SteppedPage steps={[{ jobs: [INVOICE_COMPLETED] }, FAILED_LOAD]} />
+});
+
+FailedLoadAfterAllFinished.test(
+  "Does not refresh a failed load after every job had finished (AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 1, userEvent.click);
+
+    returnToTab();
+    await waitPastInterval();
+
+    await expect(getRouter().refresh).not.toHaveBeenCalled();
+  }
+);
+
+export const FailedFirstLoad = meta.story({ args: { isLoadFailed: true, jobs: [] } });
+
+FailedFirstLoad.test("Does not refresh when the first load failed (AC18)", async () => {
+  returnToTab();
+  await waitPastInterval();
+
+  await expect(getRouter().refresh).not.toHaveBeenCalled();
+});
+
+export const StatusChangeAcrossFailedLoads = meta.story({
+  render: () => (
+    <SteppedPage
+      steps={[
+        { jobs: [INVOICE_PENDING] },
+        FAILED_LOAD,
+        FAILED_LOAD,
+        { jobs: [INVOICE_COMPLETED] },
+        { jobs: [INVOICE_COMPLETED] }
+      ]}
+    />
+  )
+});
+
+StatusChangeAcrossFailedLoads.test(
+  "Announces once a status that changed while loads were failing (AC22)",
+  async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next render" });
+    const region = canvas.getByRole("status");
+
+    await userEvent.click(button);
+    await userEvent.click(button);
+    await expect(region).toHaveTextContent(/^$/);
+    await userEvent.click(button);
+    await userEvent.click(button);
+
+    await expect(region.textContent).toBe("invoice.pdf: Completed");
+  }
+);
+
+/**
+ * Stands for the page through an outage with nothing but refreshes: each `router.refresh()` brings the next of
+ * `answers` (the last one repeats), failed or not. "Change the view" is a client navigation that fails to load.
+ */
+function OutagePage({ initial, answers }: { initial: Jobs; answers: Array<Step> }) {
+  const [page, setPage] = React.useState<{ step: Step; refreshes: number }>({ refreshes: 0, step: { jobs: initial } });
+  const { jobs, viewKey = VIEW, isLoadFailed = false, isFilterUnverified = false } = page.step;
+
+  React.useEffect(() => {
+    getRouter().refresh.mockImplementation(() =>
+      setPage(({ step, refreshes }) => {
+        const next = answers[Math.min(refreshes, answers.length - 1)] ?? step;
+        return { refreshes: refreshes + 1, step: { viewKey: step.viewKey, ...next, jobs: [...next.jobs] } };
+      })
+    );
+  }, [answers]);
+
+  return (
+    <>
+      <button
+        onClick={() =>
+          setPage(({ refreshes }) => ({ refreshes, step: { isLoadFailed: true, jobs: [], viewKey: "/jobs?page=2" } }))
+        }
+        type="button"
+      >
+        Change the view
+      </button>
+      <p>Refreshes: {page.refreshes}</p>
+      <p>Jobs: {jobs.length}</p>
+      <JobListRefresher
+        isFilterUnverified={isFilterUnverified}
+        isLoadFailed={isLoadFailed}
+        jobs={jobs}
+        viewKey={viewKey}
+      />
+    </>
+  );
+}
+
+/**
+ * The URL names a deleted form: the list shows all jobs while the lookup answers 404, and filters by the form while the
+ * lookup fails, which leaves `filtered` on the page.
+ */
+function unverifiedOutage(all: Jobs, filtered: Jobs): Array<Step> {
+  const unverified = { isFilterUnverified: true, jobs: filtered };
+  return [unverified, unverified, { jobs: all }];
+}
+
+export const UnverifiedFilterWithNoJobs = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: foundAs(INVOICE_PENDING) }),
+  render: () => <OutagePage answers={unverifiedOutage([INVOICE_PENDING], [])} initial={[INVOICE_PENDING]} />
+});
+
+UnverifiedFilterWithNoJobs.test(
+  "Keeps refreshing while an unverified filter shows no jobs, until all jobs are back (AC18)",
+  async ({ canvas }) => {
+    await refreshByReturningToTab(1);
+    await expect(await canvas.findByText("Jobs: 0")).toBeVisible();
+    await refreshByReturningToTab(2);
+    await refreshByReturningToTab(3);
+
+    await expect(await canvas.findByText("Jobs: 1")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
+  }
+);
+
+export const UnverifiedFilterWithFinishedJobs = meta.story({
+  beforeEach: ({ msw }) => answerLookups(msw, { [INVOICE_PENDING.id]: foundAs(INVOICE_PENDING) }),
+  render: () => (
+    <OutagePage
+      answers={unverifiedOutage([INVOICE_PENDING, LEASE_COMPLETED], [LEASE_COMPLETED])}
+      initial={[INVOICE_PENDING, LEASE_COMPLETED]}
+    />
+  )
+});
+
+UnverifiedFilterWithFinishedJobs.test(
+  "Keeps refreshing while an unverified filter shows only finished jobs, until all jobs are back (AC18)",
+  async ({ canvas }) => {
+    await refreshByReturningToTab(1);
+    await expect(await canvas.findByText("Jobs: 1")).toBeVisible();
+    await refreshByReturningToTab(2);
+    await refreshByReturningToTab(3);
+
+    await expect(await canvas.findByText("Jobs: 2")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^$/);
+  }
+);
+
+export const UnverifiedFilterAfterAllFinished = meta.story({
+  render: () => (
+    <SteppedPage steps={[{ jobs: [INVOICE_COMPLETED] }, { isFilterUnverified: true, jobs: [LEASE_COMPLETED] }]} />
+  )
+});
+
+UnverifiedFilterAfterAllFinished.test(
+  "Does not refresh an unverified filter after every job had finished (AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 1, userEvent.click);
+
+    returnToTab();
+    await waitPastInterval();
+
+    await expect(getRouter().refresh).not.toHaveBeenCalled();
+  }
+);
+
+export const FailedLoadAfterUnverifiedUnfinishedJob = meta.story({
+  render: () => <SteppedPage steps={[{ isFilterUnverified: true, jobs: [INVOICE_PENDING] }, FAILED_LOAD]} />
+});
+
+FailedLoadAfterUnverifiedUnfinishedJob.test(
+  "Keeps refreshing a failed load after an unverified one with an unfinished job (AC17, AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 1, userEvent.click);
+
+    await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled(), { timeout: 5000 });
+  }
+);
+
+export const RecoveryByRefreshAlone = meta.story({
+  render: () => (
+    <OutagePage
+      answers={[FAILED_LOAD, FAILED_LOAD, { jobs: [INVOICE_COMPLETED, LEASE_PENDING] }]}
+      initial={[INVOICE_PENDING, LEASE_PENDING]}
+    />
+  )
+});
+
+RecoveryByRefreshAlone.test(
+  "Recovers by its own refreshes, announces the change once and keeps refreshing (AC17, AC18, AC22)",
+  async ({ canvas }) => {
+    const region = canvas.getByRole("status");
+
+    await refreshByReturningToTab(1);
+    await refreshByReturningToTab(2);
+    await expect(await canvas.findByText("Refreshes: 2")).toBeVisible();
+    await expect(region).toHaveTextContent(/^$/);
+
+    await refreshByReturningToTab(3);
+    await waitFor(() => expect(region.textContent).toBe("invoice.pdf: Completed"));
+    await refreshByReturningToTab(4);
+
+    await expect(await canvas.findByText("Refreshes: 4")).toBeVisible();
+    await expect(region.textContent).toBe("invoice.pdf: Completed");
+  }
+);
+
+export const RecoveryWithEveryJobFinished = meta.story({
+  render: () => <OutagePage answers={[FAILED_LOAD, { jobs: [INVOICE_COMPLETED] }]} initial={[INVOICE_PENDING]} />
+});
+
+RecoveryWithEveryJobFinished.test(
+  "Stops refreshing when the recovered list has no unfinished job (AC18)",
+  async ({ canvas }) => {
+    await refreshByReturningToTab(1);
+    await refreshByReturningToTab(2);
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("invoice.pdf: Completed"));
+
+    await waitPastInterval();
+    returnToTab();
+
+    await expect(getRouter().refresh).toHaveBeenCalledTimes(2);
+  }
+);
+
+export const TabHiddenDuringOutage = meta.story({
+  render: () => <OutagePage answers={[FAILED_LOAD]} initial={[INVOICE_PENDING]} />
+});
+
+TabHiddenDuringOutage.test(
+  "Does not refresh a failed list while the tab is hidden and does at once on return (AC18)",
+  async ({ canvas }) => {
+    await refreshByReturningToTab(1);
+    await expect(await canvas.findByText("Refreshes: 1")).toBeVisible();
+
+    setTabHidden(true);
+    await waitPastInterval();
+    await expect(getRouter().refresh).toHaveBeenCalledOnce();
+    setTabHidden(false);
+
+    await expect(getRouter().refresh).toHaveBeenCalledTimes(2);
+  }
+);
+
+export const NavigationDuringOutage = meta.story({
+  render: () => (
+    <OutagePage
+      answers={[FAILED_LOAD, FAILED_LOAD, { jobs: [LEASE_PENDING] }, { jobs: [LEASE_FAILED] }]}
+      initial={[INVOICE_PENDING]}
+    />
+  )
+});
+
+NavigationDuringOutage.test(
+  "Keeps refreshing another view that failed to load, recovers silently and announces its later changes (AC18, AC22)",
+  async ({ canvas, userEvent }) => {
+    const region = canvas.getByRole("status");
+    await refreshByReturningToTab(1);
+    await userEvent.click(canvas.getByRole("button", { name: "Change the view" }));
+
+    await refreshByReturningToTab(2);
+    await refreshByReturningToTab(3);
+    await expect(await canvas.findByText("Refreshes: 3")).toBeVisible();
+    await expect(region).toHaveTextContent(/^$/);
+    await refreshByReturningToTab(4);
+
+    await waitFor(() => expect(region.textContent).toBe("lease.pdf: Failed"));
+  }
+);
+
+export const FailedLoadAfterJobsStarted = meta.story({
+  render: () => <SteppedPage steps={[{ jobs: [INVOICE_COMPLETED] }, { jobs: [LEASE_PENDING] }, FAILED_LOAD]} />
+});
+
+FailedLoadAfterJobsStarted.test(
+  "Refreshes a failed load when the last good one, not the first, had an unfinished job (AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 2, userEvent.click);
+
+    returnToTab();
+
+    await expect(getRouter().refresh).toHaveBeenCalledOnce();
+  }
+);
+
+export const FailedLoadAfterJobsFinished = meta.story({
+  render: () => <SteppedPage steps={[{ jobs: [INVOICE_PENDING] }, { jobs: [INVOICE_COMPLETED] }, FAILED_LOAD]} />
+});
+
+FailedLoadAfterJobsFinished.test(
+  "Does not refresh a failed load when the last good one, unlike the first, had every job finished (AC18)",
+  async ({ canvas, userEvent }) => {
+    await renderSteps(canvas.getByRole("button", { name: "Next render" }), 2, userEvent.click);
+
+    returnToTab();
+    await waitPastInterval();
+
+    await expect(getRouter().refresh).not.toHaveBeenCalled();
   }
 );
 

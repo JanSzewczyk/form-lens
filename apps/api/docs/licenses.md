@@ -105,19 +105,19 @@ uv run python scripts/package_licenses.py sqlalchemy alembic mako markupsafe htt
 
 | Package | Version | Licence declared in the package metadata | Field read |
 | --- | --- | --- | --- |
-| sqlalchemy | 2.1.8 | MIT | License-Expression |
+| sqlalchemy | 2.1.10 | MIT | License-Expression |
 | alembic | 1.20.1 | MIT | License-Expression |
 | mako | 1.4.3 | MIT | License-Expression |
 | markupsafe | 3.0.4 | BSD-3-Clause | License-Expression |
-| httpx2 | 2.16.0 | BSD-3-Clause | License-Expression |
-| httpcore2 | 2.16.0 | BSD-3-Clause | License-Expression |
+| httpx2 | 2.18.1 | BSD-3-Clause | License-Expression |
+| httpcore2 | 2.18.1 | BSD-3-Clause | License-Expression |
 | truststore | 0.10.5 | MIT | License-Expression |
 | jsonschema | 4.26.0 | MIT | License-Expression |
 | jsonschema-specifications | 2025.9.1 | MIT | License-Expression |
 | referencing | 0.37.0 | MIT | License-Expression |
 | rpds-py | 2026.9.1 | MIT | License-Expression |
 | attrs | 26.1.0 | MIT | License-Expression |
-| pydantic-core | 2.50.4 | MIT | License-Expression |
+| pydantic-core | 2.50.5 | MIT | License-Expression |
 
 This is the same kind of check as for the libraries above: **metadata only; no licence file was read**. It
 covers the packages that were added or became runtime dependencies, not every transitive dependency of the

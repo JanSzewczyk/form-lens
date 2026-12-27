@@ -78,7 +78,7 @@ export function FieldRow({ fieldId, index, isFirst, isLast, onMoveDown, onMoveUp
   return (
     <SortableItem
       aria-describedby={reorderHintId}
-      className="bg-card @container flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+      className="bg-card @container flex min-w-0 flex-col gap-3 rounded border p-3"
       data-testid={`field-row-${number}`}
       value={fieldId}
     >
@@ -87,9 +87,15 @@ export function FieldRow({ fieldId, index, isFirst, isLast, onMoveDown, onMoveUp
       </span>
       <div className="flex flex-wrap items-center gap-2">
         <SortableItemHandle asChild>
-          <button aria-label={`Reorder field ${number}`} className="text-muted-foreground touch-none" type="button">
+          <Button
+            aria-label={`Reorder field ${number}`}
+            className="text-muted-foreground touch-none"
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+          >
             <GripVerticalIcon aria-hidden="true" className="size-5" />
-          </button>
+          </Button>
         </SortableItemHandle>
         <span className="text-mute font-semibold">Field {number}</span>
         <label className="text-body-sm ml-auto flex items-center gap-2">

@@ -59,7 +59,7 @@ export function JobPager({ params, total }: JobPagerProps) {
         </Button>
       )}
       <span
-        className="text-mute focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+        className="text-mute focus-visible:ring-ring rounded focus-visible:ring-2 focus-visible:outline-none"
         ref={position}
         tabIndex={-1}
       >

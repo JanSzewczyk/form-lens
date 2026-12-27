@@ -10,7 +10,7 @@ export function FieldsToFindCard({ template }: FieldsToFindCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-heading-h4">Fields to find</CardTitle>
+        <CardTitle className="text-heading-h4!">Fields to find</CardTitle>
         <CardDescription>From the “{template.name}” form</CardDescription>
       </CardHeader>
       <CardContent>

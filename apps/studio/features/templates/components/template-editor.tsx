@@ -150,7 +150,7 @@ export function TemplateEditor(props: TemplateEditorProps) {
           <div className="flex min-w-0 flex-col gap-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-heading-h3">Basic information</CardTitle>
+                <CardTitle className="text-heading-h3!">Basic information</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
@@ -186,8 +186,8 @@ export function TemplateEditor(props: TemplateEditorProps) {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-heading-h3">Fields to find</CardTitle>
+              <CardHeader className="gap-2">
+                <CardTitle className="text-heading-h3!">Fields to find</CardTitle>
                 <CardDescription>
                   {fields.length} {fields.length === 1 ? "field" : "fields"} — the order matches the order in the API
                   response
@@ -207,7 +207,7 @@ export function TemplateEditor(props: TemplateEditorProps) {
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {fields.length === 0 ? (
-                  <Empty border="dashed">
+                  <Empty className="border">
                     <EmptyHeader>
                       <EmptyTitle>No fields yet</EmptyTitle>
                       <EmptyDescription>

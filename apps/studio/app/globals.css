@@ -4,3 +4,11 @@
 
 /* Packages are hoisted to the repository root (npm workspaces), so the design system is two folders above the app. */
 @source "../../../node_modules/@szum-tech/design-system/dist";
+
+/*
+ * The design system declares `text-heading-h3` as a plain class, so it has no `!` variant. `CardTitle` and `EmptyTitle`
+ * set their own `text-base` / `text-sm`, which `cn` keeps next to a heading class; only `text-heading-*!` wins over them.
+ */
+@utility text-heading-h3 {
+  @apply text-[1.125rem] leading-(--line-height-normal) font-semibold tracking-[-0.005em] md:text-(length:--font-size-heading-h3);
+}

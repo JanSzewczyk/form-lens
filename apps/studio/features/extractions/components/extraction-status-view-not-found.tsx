@@ -4,9 +4,9 @@ import Link from "next/link";
 /** An unknown extraction, or one whose result expired: the API no longer knows it (AC28). */
 export function ExtractionNotFound() {
   return (
-    <Empty border="dashed">
+    <Empty className="border">
       <EmptyHeader>
-        <EmptyTitle className="text-heading-h3">Extraction not found</EmptyTitle>
+        <EmptyTitle className="text-heading-h3!">Extraction not found</EmptyTitle>
         <EmptyDescription className="text-mute">
           This extraction does not exist or its result has expired. Upload the document again to read it.
         </EmptyDescription>

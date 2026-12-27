@@ -42,7 +42,7 @@ export function ResultsCard({ extraction }: ResultsCardProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-heading-h4">Results</CardTitle>
+          <CardTitle className="text-heading-h4!">Results</CardTitle>
           <CardDescription>
             {missingSummary === null ? "Every required field was found." : `${missingSummary}.`}
           </CardDescription>
@@ -74,7 +74,7 @@ export function ResultsCard({ extraction }: ResultsCardProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-heading-h4">Results</CardTitle>
+          <CardTitle className="text-heading-h4!">Results</CardTitle>
           <CardDescription>
             {extraction.status === ExtractionStatus.enum.cancelled
               ? "The job was cancelled before the document was read, so there are no results."
@@ -89,7 +89,7 @@ export function ResultsCard({ extraction }: ResultsCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-heading-h4">Results</CardTitle>
+        <CardTitle className="text-heading-h4!">Results</CardTitle>
         <CardDescription>Data will appear here when the analysis finishes.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -97,7 +97,7 @@ export function ResultsCard({ extraction }: ResultsCardProps) {
           {extraction.fields.map((field) => (
             <li className="flex min-w-0 flex-col gap-1.5" key={field.name}>
               <span className="text-small font-code break-all">{field.name}</span>
-              <Skeleton className="h-[18px] w-[70%] rounded-md" />
+              <Skeleton className="h-[18px] w-[70%] rounded" />
               <span className="sr-only">Waiting for the result</span>
             </li>
           ))}

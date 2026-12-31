@@ -63,11 +63,11 @@ ThemeToggleStory.test("Full theme cycle — visits all three themes", async ({ c
   const button = canvas.getByRole("button");
   const themesVisited: Array<string> = [];
 
-  const getThemeFromLabel = (): string => {
+  function getThemeFromLabel(): string {
     const label = button.getAttribute("aria-label") || "";
     const match = label.match(/Current: (System|Light|Dark) theme/);
     return match?.[1] ?? "Unknown";
-  };
+  }
 
   const initialTheme = getThemeFromLabel();
   themesVisited.push(initialTheme);
@@ -107,11 +107,11 @@ ThemeToggleStory.test("Full theme cycle — visits all three themes", async ({ c
 ThemeToggleStory.test("Keyboard — Enter key cycles theme", async ({ canvas, step, userEvent }) => {
   const button = canvas.getByRole("button");
 
-  const getThemeFromLabel = () => {
+  function getThemeFromLabel() {
     const label = button.getAttribute("aria-label") || "";
     const match = label.match(/Current: (System|Light|Dark) theme/);
     return match ? match[1] : null;
-  };
+  }
 
   const initialTheme = getThemeFromLabel();
 
@@ -142,11 +142,11 @@ ThemeToggleStory.test("Keyboard — Enter key cycles theme", async ({ canvas, st
 ThemeToggleStory.test("Keyboard — Space key cycles theme", async ({ canvas, step, userEvent }) => {
   const button = canvas.getByRole("button");
 
-  const getThemeFromLabel = () => {
+  function getThemeFromLabel() {
     const label = button.getAttribute("aria-label") || "";
     const match = label.match(/Current: (System|Light|Dark) theme/);
     return match ? match[1] : null;
-  };
+  }
 
   const initialTheme = getThemeFromLabel();
 
@@ -203,11 +203,11 @@ ThemeToggleStory.test("Tooltip — appears on hover and closes on unhover", asyn
 ThemeToggleStory.test("Tooltip — shows current theme name", async ({ canvas, step, userEvent }) => {
   const button = canvas.getByRole("button");
 
-  const getThemeFromLabel = () => {
+  function getThemeFromLabel() {
     const label = button.getAttribute("aria-label") || "";
     const match = label.match(/Current: (System|Light|Dark) theme/);
     return match ? match[1] : null;
-  };
+  }
 
   await step("Hover and verify tooltip shows current theme", async () => {
     const currentTheme = getThemeFromLabel();
@@ -254,7 +254,7 @@ ThemeToggleStory.test(
   async ({ canvas, step, userEvent }) => {
     const button = canvas.getByRole("button");
 
-    const getThemeInfo = () => {
+    function getThemeInfo() {
       const label = button.getAttribute("aria-label") || "";
       const currentMatch = label.match(/Current: (System|Light|Dark) theme/);
       const nextMatch = label.match(/Click to switch to (System|Light|Dark) theme/);
@@ -262,7 +262,7 @@ ThemeToggleStory.test(
         current: currentMatch ? currentMatch[1] : null,
         next: nextMatch ? nextMatch[1] : null
       };
-    };
+    }
 
     await step("Verify aria-label contains current and next theme info", async () => {
       const { current, next } = getThemeInfo();

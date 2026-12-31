@@ -55,7 +55,9 @@ function apiIsUnreachable(method: Method, path: string) {
 }
 
 const LIST = "/v1/templates";
-const ITEM = (id: string) => `/v1/templates/${id}`;
+function itemPath(id: string) {
+  return `/v1/templates/${id}`;
+}
 
 const TEMPLATE_ID = "6f1c1b5e-0f0e-4b1e-9d36-3f0d8f9c2a10";
 const fields = fieldValuesBuilder;
@@ -167,7 +169,7 @@ describe("createTemplate", () => {
 
 describe("updateTemplate", () => {
   test("replaces the template, leaves the toast and redirects to /forms (AC18)", async () => {
-    const received = apiAnswers("put", ITEM(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
+    const received = apiAnswers("put", itemPath(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
 
     await expect(updateTemplate(TEMPLATE_ID, form.one())).rejects.toThrow("NEXT_REDIRECT:/forms");
 
@@ -177,7 +179,7 @@ describe("updateTemplate", () => {
   });
 
   test("reports a template deleted elsewhere as not found (edge case)", async () => {
-    apiAnswers("put", ITEM(TEMPLATE_ID), 404, { status: 404, title: "Template not found" });
+    apiAnswers("put", itemPath(TEMPLATE_ID), 404, { status: 404, title: "Template not found" });
 
     const result = await updateTemplate(TEMPLATE_ID, form.one());
 
@@ -195,7 +197,7 @@ describe("updateTemplate", () => {
 
 describe("deleteTemplate", () => {
   test("removes the template, leaves the toast and redirects to /forms (AC20)", async () => {
-    const received = apiAnswers("delete", ITEM(TEMPLATE_ID), 204);
+    const received = apiAnswers("delete", itemPath(TEMPLATE_ID), 204);
 
     await expect(deleteTemplate(TEMPLATE_ID)).rejects.toThrow("NEXT_REDIRECT:/forms");
 
@@ -205,14 +207,14 @@ describe("deleteTemplate", () => {
   });
 
   test("reports a template deleted elsewhere as not found (edge case)", async () => {
-    apiAnswers("delete", ITEM(TEMPLATE_ID), 404, { status: 404, title: "Template not found" });
+    apiAnswers("delete", itemPath(TEMPLATE_ID), 404, { status: 404, title: "Template not found" });
 
     await expect(deleteTemplate(TEMPLATE_ID)).resolves.toMatchObject({ kind: "not-found", success: false });
     expect(next.redirect).not.toHaveBeenCalled();
   });
 
   test("does not redirect or revalidate when the API fails on a delete", async () => {
-    apiAnswers("delete", ITEM(TEMPLATE_ID), 500, { status: 500, title: "Internal Server Error" });
+    apiAnswers("delete", itemPath(TEMPLATE_ID), 500, { status: 500, title: "Internal Server Error" });
 
     await expect(deleteTemplate(TEMPLATE_ID)).resolves.toMatchObject({ kind: "unavailable", success: false });
     expect(next.redirect).not.toHaveBeenCalled();
@@ -221,7 +223,7 @@ describe("deleteTemplate", () => {
   });
 
   test("does not redirect when the API cannot be reached on a delete", async () => {
-    apiIsUnreachable("delete", ITEM(TEMPLATE_ID));
+    apiIsUnreachable("delete", itemPath(TEMPLATE_ID));
 
     await expect(deleteTemplate(TEMPLATE_ID)).resolves.toMatchObject({ kind: "unavailable", success: false });
     expect(next.redirect).not.toHaveBeenCalled();
@@ -230,7 +232,7 @@ describe("deleteTemplate", () => {
 
 describe("updateTemplate when the API rejects the save (AC19)", () => {
   test("returns the API's field messages, keeps the user on the form and does not revalidate or redirect", async () => {
-    apiAnswers("put", ITEM(TEMPLATE_ID), 422, {
+    apiAnswers("put", itemPath(TEMPLATE_ID), 422, {
       errors: [
         { loc: ["body", "name"], msg: "String should have at most 100 characters", type: "string_too_long" },
         { loc: ["body", "fields", 0, "pattern"], msg: "String should have at least 1 character", type: "x" }
@@ -255,7 +257,7 @@ describe("updateTemplate when the API rejects the save (AC19)", () => {
   });
 
   test("shows the detail of an invalid-template answer next to the English text", async () => {
-    apiAnswers("put", ITEM(TEMPLATE_ID), 422, {
+    apiAnswers("put", itemPath(TEMPLATE_ID), 422, {
       detail: "Field total: allowed_values repeats a value",
       status: 422,
       title: "Invalid template",
@@ -273,7 +275,7 @@ describe("answers of the API that are not a field problem", () => {
   const SECRET = "postgres://admin:hunter2@10.0.0.5/formlens";
 
   test("keeps the raw text of a 5xx out of the message and logs it with the status", async () => {
-    apiAnswers("put", ITEM(TEMPLATE_ID), 500, { detail: SECRET, status: 500, title: "Internal Server Error" });
+    apiAnswers("put", itemPath(TEMPLATE_ID), 500, { detail: SECRET, status: 500, title: "Internal Server Error" });
 
     const result = await updateTemplate(TEMPLATE_ID, form.one());
 
@@ -315,7 +317,7 @@ describe("answers of the API that are not a field problem", () => {
   test("reports a timeout as unavailable and logs the raw error", async () => {
     const timeout = new DOMException("The operation timed out.", "TimeoutError");
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(timeout));
-    apiAnswers("put", ITEM(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
+    apiAnswers("put", itemPath(TEMPLATE_ID), 200, getReplaceTemplateResponseMock());
 
     const result = await updateTemplate(TEMPLATE_ID, form.one());
 

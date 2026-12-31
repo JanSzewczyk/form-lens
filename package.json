@@ -11,7 +11,7 @@
     "packages/api-client"
   ],
   "devDependencies": {
-    "nx": "24.1.1"
+    "nx": "24.2.1"
   },
   "overrides": {
     "nx": {

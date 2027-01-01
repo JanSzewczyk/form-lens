@@ -16,8 +16,9 @@ FastAPI service. Python 3.15, uv, Ruff, mypy (strict), pytest.
   `-shm` files) and run `make migrate` on a fresh file. The migration test compares the migrated schema with
   the models.
 - `make evaluate` runs the golden set (`tests/golden/`) against the real document model and Ollama; it stops
-  with a message when either is missing. Never invent its numbers: the README's Accuracy section says "not
-  measured yet" until someone has run it.
+  with a message when either is missing. `LLM_MODEL=qwen3-8b-formlens` (built from `Modelfile`) fixes the context
+  size. Never invent its numbers: the README's Accuracy table and `docs/evaluations/` hold only real runs. A quick
+  check is `uv run python -m tests.golden.evaluate --per-template 3`; `--limit 10` is ten consent forms.
 - `make openapi` regenerates `openapi.json`. It is generated from the app; never edit it by hand.
   Commit it with any change that alters the API.
 - `make api-check` runs Spectral, oasdiff and Schemathesis (needs Node, Docker or oasdiff).
@@ -95,8 +96,8 @@ FastAPI service. Python 3.15, uv, Ruff, mypy (strict), pytest.
   stuck in it cannot be stopped, so one template could stop the queue for good.
 - A single-transaction read-then-write under `BEGIN IMMEDIATE` is also correct on SQLite, so only a mutant that
   splits the read and the write goes red; do not claim the conditional `UPDATE` alone is proven.
-- The Ollama request fields were never checked against a real Ollama; `docs/how-to/run-the-llm.md` says so.
-
+- Ollama lists a model made without a tag as `<name>:latest`; `check_ollama` compares the full name. Its `/v1` endpoint
+  takes no context size, so that lives in `Modelfile` and depends on `LLM_MAX_INPUT_CHARS`.
 - The uv version is pinned in the `uv` image in `Dockerfile` and in `UV_VERSION` of every workflow in the
   monorepo's `.github/workflows/` that sets it (`tests/test_tooling.py` checks they match). Dependabot does not
   bump the Spectral, oasdiff and pip-audit pins in `Makefile`.

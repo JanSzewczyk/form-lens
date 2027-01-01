@@ -6,9 +6,11 @@ model left `null`; the rest it invented. A model that always guesses scores well
 second, which is why they are reported apart. A document the extraction failed on counts every field as wrong.
 """
 
+import json
 import math
 import unicodedata
 from collections import defaultdict
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -47,6 +49,8 @@ class FieldResult:
     expected: Any
     actual: Any
     correct: bool
+    template: str = ""
+    kind: str = ""
 
     @property
     def expected_null(self) -> bool:
@@ -59,8 +63,33 @@ class FieldResult:
         return self.expected is None and self.actual is not None
 
 
+@dataclass(slots=True)
+class Tally:
+    """The two measures of a group of fields, as counts."""
+
+    right: int = 0
+    answered: int = 0
+    left_null: int = 0
+    empty: int = 0
+
+    def count(self, result: FieldResult) -> None:
+        """Add one field."""
+        if result.expected_null:
+            self.left_null += result.correct
+            self.empty += 1
+        else:
+            self.right += result.correct
+            self.answered += 1
+
+
 def score_document(
-    document: str, expected: dict[str, Any], actual: dict[str, Any] | None, types: dict[str, str]
+    document: str,
+    expected: dict[str, Any],
+    actual: dict[str, Any] | None,
+    types: dict[str, str],
+    *,
+    template: str = "",
+    kind: str = "",
 ) -> list[FieldResult]:
     """Compare every field; `actual` is `None` for a document the extraction failed on."""
     return [
@@ -70,6 +99,8 @@ def score_document(
             expected=value,
             actual=None if actual is None else actual.get(name),
             correct=actual is not None and same(value, actual.get(name), types[name]),
+            template=template,
+            kind=kind,
         )
         for name, value in expected.items()
     ]
@@ -82,13 +113,23 @@ class Report:
     results: list[FieldResult] = field(default_factory=list)
     failed_documents: list[str] = field(default_factory=list)
     documents: int = 0
+    causes: dict[str, str] = field(default_factory=dict)
+    texts: dict[str, str] = field(default_factory=dict)
 
-    def add(self, results: list[FieldResult], *, failed: bool = False) -> None:
-        """Record one document."""
+    def add(
+        self, results: list[FieldResult], *, failed: bool = False, cause: str | None = None, text: str | None = None
+    ) -> None:
+        """Record one document, why the extraction failed on it and the text the model was given."""
         self.documents += 1
         self.results.extend(results)
-        if failed and results:
-            self.failed_documents.append(results[0].document)
+        if not results:
+            return
+        document = results[0].document
+        if failed:
+            self.failed_documents.append(document)
+            self.causes[document] = cause or "unknown"
+        if text is not None:
+            self.texts[document] = text
 
     @staticmethod
     def _rate(hits: int, total: int) -> float | None:
@@ -120,6 +161,27 @@ class Report:
                 counts[result.field][1] += 1
         return {name: (right, total) for name, (right, total) in sorted(counts.items())}
 
+    def tally(self, group_of: Callable[[FieldResult], str]) -> dict[str, Tally]:
+        """Return both measures for each group `group_of` names, sorted by name."""
+        groups: dict[str, Tally] = defaultdict(Tally)
+        for result in self.results:
+            groups[group_of(result)].count(result)
+        return dict(sorted(groups.items()))
+
+    def errors(self, limit: int) -> list[FieldResult]:
+        """Return up to `limit` wrong fields, taken from each template in turn so one cannot fill the list.
+
+        A document the extraction failed on is left out: the model gave no value to look at.
+        """
+        queues: dict[str, list[FieldResult]] = {}
+        for result in self.results:
+            if not result.correct and result.document not in self.causes:
+                queues.setdefault(result.template, []).append(result)
+        picked: list[FieldResult] = []
+        for turn in range(max(map(len, queues.values()), default=0)):
+            picked += [queue[turn] for queue in queues.values() if turn < len(queue)]
+        return picked[:limit]
+
     def by_document(self) -> dict[str, tuple[int, int]]:
         """Return `(right, total)` of all fields, by document, in the order they were recorded."""
         counts: dict[str, list[int]] = {}
@@ -135,13 +197,38 @@ def percent(value: float | None) -> str:
     return "-" if value is None else f"{value * 100:.1f}%"
 
 
-def render_markdown(report: Report, *, model: str, prompt_version: str, date: str, digest: str = "not recorded") -> str:
-    """Write the README's accuracy section for a run: the setup, the totals and one row per field."""
+def _tally_table(title: str, groups: Mapping[str, Tally]) -> list[str]:
+    lines = [
+        "",
+        f"| {title} | Right | Total | Exact match | Left null | Empty | Null precision |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for name, t in groups.items():
+        exact = percent(t.right / t.answered if t.answered else None)
+        nulls = percent(t.left_null / t.empty if t.empty else None)
+        lines.append(f"| `{name}` | {t.right} | {t.answered} | {exact} | {t.left_null} | {t.empty} | {nulls} |")
+    return lines
+
+
+def render_markdown(
+    report: Report,
+    *,
+    model: str,
+    prompt_version: str,
+    date: str,
+    digest: str = "not recorded",
+    setup: Mapping[str, str] | None = None,
+) -> str:
+    """Write the report of a run: the setup, the totals, and both measures per template, file type and field."""
     lines = [
         (
             f"Measured on {date} with `{model}` (digest: {digest}), prompt `{prompt_version}`, "
             f"{report.documents} synthetic documents."
         ),
+    ]
+    if setup:
+        lines += ["", "| Setup | Value |", "| --- | --- |", *(f"| {name} | {value} |" for name, value in setup.items())]
+    lines += [
         "",
         "| Measure | Value |",
         "| --- | --- |",
@@ -149,14 +236,36 @@ def render_markdown(report: Report, *, model: str, prompt_version: str, date: st
         f"| Null precision (fields without an answer) | {percent(report.null_precision)} |",
         f"| Values invented for an empty field | {report.invented} |",
         f"| Documents the extraction failed on | {len(report.failed_documents)} |",
-        "",
-        "| Field | Right | Total | Exact match |",
-        "| --- | --- | --- | --- |",
     ]
-    lines += [
-        f"| `{name}` | {right} | {total} | {percent(right / total)} |"
-        for name, (right, total) in report.by_field().items()
-    ]
+    lines += _tally_table("Template", report.tally(lambda r: r.template))
+    lines += _tally_table("File type", report.tally(lambda r: r.kind))
+    lines += _tally_table("Field", report.tally(lambda r: r.field))
+    if report.causes:
+        lines += ["", "| Failed document | Cause |", "| --- | --- |"]
+        lines += [f"| `{document}` | `{cause}` |" for document, cause in report.causes.items()]
+    return "\n".join(lines) + "\n"
+
+
+def _as_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def render_errors(report: Report, limit: int) -> str:
+    """Write up to `limit` wrong fields, each with the text the model was given. Synthetic documents only."""
+    wrong = [r for r in report.results if not r.correct and r.document not in report.causes]
+    shown = report.errors(limit)
+    lines = [f"## Errors ({len(shown)} of {len(wrong)})"]
+    for number, r in enumerate(shown, start=1):
+        lines += [
+            "",
+            f"### {number}. `{r.document}` ({r.kind}), field `{r.field}`",
+            "",
+            f"Expected `{_as_json(r.expected)}`, got `{_as_json(r.actual)}`.",
+            "",
+            "~~~~text",
+            report.texts.get(r.document, "(no text)").strip(),
+            "~~~~",
+        ]
     return "\n".join(lines) + "\n"
 
 

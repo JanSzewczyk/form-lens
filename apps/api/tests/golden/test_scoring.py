@@ -4,7 +4,17 @@ from typing import Any
 
 import pytest
 
-from tests.golden.scoring import Report, normalise, percent, render_markdown, render_table, same, score_document
+from tests.golden.scoring import (
+    Report,
+    Tally,
+    normalise,
+    percent,
+    render_errors,
+    render_markdown,
+    render_table,
+    same,
+    score_document,
+)
 
 TYPES = {"name": "text", "amount": "number", "count": "integer", "ok": "boolean", "day": "date", "kind": "choice"}
 
@@ -138,3 +148,77 @@ def test_the_table_for_the_terminal_lists_the_totals_and_every_document() -> Non
     assert "documents            3" in text
     assert "exact match          40.0%" in text
     assert "d3               0/3" in text
+
+
+def mixed_report() -> Report:
+    """Two templates: `a` has three wrong fields, `b` has one and a document that failed."""
+    run = Report()
+    run.add(
+        score_document(
+            "a1",
+            {"name": "Ola", "amount": 1.0, "ok": None},
+            {"name": "X", "amount": 2.0, "ok": True},
+            TYPES,
+            template="a",
+            kind="text-pdf",
+        ),
+        text="text of a1",
+    )
+    run.add(
+        score_document(
+            "b1", {"day": "2026-03-01", "ok": None}, {"day": None, "ok": None}, TYPES, template="b", kind="scan-png"
+        ),
+        text="text of b1",
+    )
+    run.add(
+        score_document("b2", {"day": "2026-03-02", "ok": None}, None, TYPES, template="b", kind="scan-png"),
+        failed=True,
+        cause="LlmUnavailable: http_400",
+        text="text of b2",
+    )
+    return run
+
+
+def test_both_measures_are_counted_per_group() -> None:
+    run = mixed_report()
+
+    assert run.tally(lambda r: r.template) == {
+        "a": Tally(right=0, answered=2, left_null=0, empty=1),
+        "b": Tally(right=0, answered=2, left_null=1, empty=2),
+    }
+    assert list(run.tally(lambda r: r.kind)) == ["scan-png", "text-pdf"]
+
+
+def test_the_errors_take_each_template_in_turn_and_leave_out_failed_documents() -> None:
+    run = mixed_report()
+
+    assert [(r.document, r.field) for r in run.errors(10)] == [
+        ("a1", "name"),
+        ("b1", "day"),
+        ("a1", "amount"),
+        ("a1", "ok"),
+    ]
+    assert [r.document for r in run.errors(2)] == ["a1", "b1"]
+    assert Report().errors(10) == []
+
+
+def test_the_markdown_breaks_the_measures_down_and_names_the_cause_of_a_failure() -> None:
+    text = render_markdown(
+        mixed_report(), model="m", prompt_version="p", date="2027-01-01", setup={"Context size": "24576 tokens"}
+    )
+
+    assert "| Context size | 24576 tokens |" in text
+    assert "| `a` | 0 | 2 | 0.0% | 0 | 1 | 0.0% |" in text
+    assert "| `scan-png` | 0 | 2 | 0.0% | 1 | 2 | 50.0% |" in text
+    assert "| `day` | 0 | 2 | 0.0% | 0 | 0 | - |" in text
+    assert "| `b2` | `LlmUnavailable: http_400` |" in text
+
+
+def test_the_error_list_shows_the_values_and_the_text_the_model_was_given() -> None:
+    text = render_errors(mixed_report(), 2)
+
+    assert "## Errors (2 of 4)" in text
+    assert "`b1` (scan-png), field `day`" in text
+    assert 'Expected `"2026-03-01"`, got `null`.' in text
+    assert "text of b1" in text
+    assert "text of b2" not in text

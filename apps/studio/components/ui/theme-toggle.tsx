@@ -20,6 +20,10 @@ function isTheme(value: string | undefined): value is Theme {
   return THEME_CYCLE.some((theme) => theme === value);
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
 /**
  * Theme toggle button component that cycles through system, light, and dark themes.
  *
@@ -37,30 +41,31 @@ function isTheme(value: string | undefined): value is Theme {
  */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
 
-  // Prevent hydration mismatch by only rendering after mount
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Prevent hydration mismatch: false on the server and during hydration, true on the client
+  const mounted = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
 
   const currentTheme: Theme = isTheme(theme) ? theme : "system";
 
-  const cycleTheme = () => {
+  function cycleTheme() {
     const currentIndex = THEME_CYCLE.indexOf(currentTheme);
     const nextIndex = (currentIndex + 1) % THEME_CYCLE.length;
     const nextTheme = THEME_CYCLE[nextIndex];
     if (nextTheme) {
       setTheme(nextTheme);
     }
-  };
+  }
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
+  function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       cycleTheme();
     }
-  };
+  }
 
   // Render placeholder during SSR to prevent hydration mismatch
   if (!mounted) {
@@ -71,7 +76,7 @@ export function ThemeToggle() {
     );
   }
 
-  const renderIcon = () => {
+  function renderIcon() {
     // When theme is "system", show icon based on resolved theme
     if (currentTheme === "system") {
       return <MonitorIcon aria-hidden="true" className="size-4" />;
@@ -81,14 +86,14 @@ export function ThemeToggle() {
       return <SunIcon aria-hidden="true" className="size-4" />;
     }
     return <MoonIcon aria-hidden="true" className="size-4" />;
-  };
+  }
 
-  const getNextThemeLabel = (): string => {
+  function getNextThemeLabel(): string {
     const currentIndex = THEME_CYCLE.indexOf(currentTheme);
     const nextIndex = (currentIndex + 1) % THEME_CYCLE.length;
     const nextTheme = THEME_CYCLE[nextIndex];
     return nextTheme ? THEME_LABELS[nextTheme] : THEME_LABELS.system;
-  };
+  }
 
   return (
     <Tooltip>

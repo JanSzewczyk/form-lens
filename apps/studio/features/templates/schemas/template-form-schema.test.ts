@@ -98,14 +98,15 @@ describe("templateFormSchema", () => {
   });
 
   test("refuses more than 50 allowed values, a value over 100 characters and repeated values", () => {
-    const choice = (allowedValues: string) =>
-      issuesByPath(
+    function choice(allowedValues: string) {
+      return issuesByPath(
         templateFormValuesBuilder.one({
           overrides: {
             fields: [fieldValuesBuilder.one({ overrides: { allowedValues, key: "status", type: "choice" } })]
           }
         })
       );
+    }
     const many = Array.from({ length: 51 }, (_, index) => `v${index}`).join("\n");
 
     expect(choice(many)).toHaveProperty("fields.0.allowedValues");
@@ -116,14 +117,15 @@ describe("templateFormSchema", () => {
   });
 
   test("allows a range only on number and integer fields", () => {
-    const withRange = (type: "number" | "integer" | "text" | "date") =>
-      issuesByPath(
+    function withRange(type: "number" | "integer" | "text" | "date") {
+      return issuesByPath(
         templateFormValuesBuilder.one({
           overrides: {
             fields: [fieldValuesBuilder.one({ overrides: { key: "amount", maximum: "10", minimum: "1", type } })]
           }
         })
       );
+    }
 
     expect(withRange("number")).toEqual({});
     expect(withRange("integer")).toEqual({});
@@ -132,14 +134,15 @@ describe("templateFormSchema", () => {
   });
 
   test("checks the bounds are numbers, whole for an integer, and in order", () => {
-    const field = (overrides: Partial<TemplateFieldValues>) =>
-      issuesByPath(
+    function field(overrides: Partial<TemplateFieldValues>) {
+      return issuesByPath(
         templateFormValuesBuilder.one({
           overrides: {
             fields: [fieldValuesBuilder.one({ overrides: { key: "amount", type: "number", ...overrides } })]
           }
         })
       );
+    }
 
     expect(field({ minimum: "abc" })).toHaveProperty("fields.0.minimum");
     expect(field({ maximum: "5", minimum: "9" })).toHaveProperty("fields.0.minimum");
@@ -147,20 +150,24 @@ describe("templateFormSchema", () => {
   });
 
   test("allows a pattern only on a text field", () => {
-    const withPattern = (type: "text" | "number") =>
-      issuesByPath(
+    function withPattern(type: "text" | "number") {
+      return issuesByPath(
         templateFormValuesBuilder.one({
           overrides: { fields: [fieldValuesBuilder.one({ overrides: { key: "code", pattern: "^A", type } })] }
         })
       );
+    }
 
     expect(withPattern("text")).toEqual({});
     expect(withPattern("number")).toHaveProperty("fields.0.pattern");
   });
 
   test("holds the limits of the API: name 100, description 300, 1 to 50 fields", () => {
-    const fields = (count: number) =>
-      Array.from({ length: count }, (_, index) => fieldValuesBuilder.one({ overrides: { key: `field_${index}` } }));
+    function fields(count: number) {
+      return Array.from({ length: count }, (_, index) =>
+        fieldValuesBuilder.one({ overrides: { key: `field_${index}` } })
+      );
+    }
 
     expect(issuesByPath(templateFormValuesBuilder.one({ overrides: { name: "n".repeat(100) } }))).toEqual({});
     expect(issuesByPath(templateFormValuesBuilder.one({ overrides: { name: "n".repeat(101) } }))).toHaveProperty(
@@ -182,12 +189,13 @@ describe("parseAllowedValues", () => {
 });
 
 describe("templateFormSchema, the limits of the API at their edges", () => {
-  const one = (overrides: Partial<TemplateFieldValues>) =>
-    issuesByPath(
+  function one(overrides: Partial<TemplateFieldValues>) {
+    return issuesByPath(
       templateFormValuesBuilder.one({
         overrides: { fields: [fieldValuesBuilder.one({ overrides: { key: "amount", ...overrides } })] }
       })
     );
+  }
 
   test("holds a field key to 64 characters", () => {
     expect(one({ key: `a${"b".repeat(63)}` })).toEqual({});

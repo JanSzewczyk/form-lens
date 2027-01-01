@@ -24,9 +24,9 @@ export function ErrorFallback({ error, description, onRetry }: ErrorFallbackProp
   }, [error]);
 
   return (
-    <Empty border="dashed" role="alert">
+    <Empty className="border" role="alert">
       <EmptyHeader>
-        <EmptyTitle className="text-heading-h3">Something went wrong</EmptyTitle>
+        <EmptyTitle className="text-heading-h3!">Something went wrong</EmptyTitle>
         <EmptyDescription className="text-mute">{description}</EmptyDescription>
         {error.digest ? <p className="text-small">Error reference: {error.digest}</p> : null}
       </EmptyHeader>

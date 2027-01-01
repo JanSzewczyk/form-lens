@@ -41,12 +41,12 @@ export function TemplateList({ result, search, page, now }: TemplateListProps) {
 
   if (total === 0 && search === "") {
     return (
-      <Empty border="dashed">
+      <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FilePlusIcon aria-hidden />
           </EmptyMedia>
-          <EmptyTitle className="text-heading-h3">No forms yet</EmptyTitle>
+          <EmptyTitle className="text-heading-h3!">No forms yet</EmptyTitle>
           <EmptyDescription className="text-mute">
             A form tells FormLens which fields to find in a document. Create the first one to get started.
           </EmptyDescription>
@@ -69,12 +69,12 @@ export function TemplateList({ result, search, page, now }: TemplateListProps) {
         </p>
       </div>
       {total === 0 ? (
-        <Empty border="dashed">
+        <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <SearchXIcon aria-hidden />
             </EmptyMedia>
-            <EmptyTitle className="text-heading-h3">No forms match your search</EmptyTitle>
+            <EmptyTitle className="text-heading-h3!">No forms match your search</EmptyTitle>
             <EmptyDescription className="text-mute">
               Nothing is named like “{search}”. Try a shorter word.
             </EmptyDescription>
@@ -86,9 +86,9 @@ export function TemplateList({ result, search, page, now }: TemplateListProps) {
           </EmptyContent>
         </Empty>
       ) : templates.length === 0 ? (
-        <Empty border="dashed">
+        <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle className="text-heading-h3">There are no forms on this page</EmptyTitle>
+            <EmptyTitle className="text-heading-h3!">There are no forms on this page</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild variant="outline">
@@ -107,12 +107,12 @@ export function TemplateList({ result, search, page, now }: TemplateListProps) {
           ))}
           <li>
             <Link className="block h-full" href="/forms/new">
-              <Empty border="dashed" className="h-full">
+              <Empty className="h-full border">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <FilePlusIcon aria-hidden />
                   </EmptyMedia>
-                  <EmptyTitle className="text-heading-h4">New form</EmptyTitle>
+                  <EmptyTitle className="text-heading-h4!">New form</EmptyTitle>
                   <EmptyDescription className="text-mute">
                     Describe the fields to find in a new document type.
                   </EmptyDescription>

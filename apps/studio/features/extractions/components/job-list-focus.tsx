@@ -38,7 +38,7 @@ export function JobListFocus({ children }: { children: React.ReactNode }) {
   return (
     <section
       aria-label="Job list"
-      className="focus-visible:ring-ring flex flex-col gap-6 rounded-md focus-visible:ring-2 focus-visible:outline-none"
+      className="focus-visible:ring-ring flex flex-col gap-6 rounded focus-visible:ring-2 focus-visible:outline-none"
       onBlur={forgetFocus}
       onFocus={rememberFocus}
       ref={list}

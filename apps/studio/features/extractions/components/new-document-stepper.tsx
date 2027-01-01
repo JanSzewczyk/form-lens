@@ -3,6 +3,7 @@ import {
   StepperIndicator,
   StepperItem,
   StepperNav,
+  StepperSeparator,
   StepperTitle,
   StepperTrigger
 } from "@szum-tech/design-system";
@@ -36,9 +37,10 @@ export function NewDocumentStepper({ current }: NewDocumentStepperProps) {
         {STEPS.map((step, index) => (
           <StepperItem completed={index < currentIndex} key={step.value} value={step.value}>
             <StepperTrigger>
-              <StepperIndicator>{index + 1}</StepperIndicator>
+              <StepperIndicator />
               <StepperTitle>{step.title}</StepperTitle>
             </StepperTrigger>
+            {index < STEPS.length - 1 ? <StepperSeparator className="ml-3 hidden sm:block" /> : null}
           </StepperItem>
         ))}
       </StepperNav>

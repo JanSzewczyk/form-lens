@@ -53,6 +53,7 @@ export function JobFilters({ params, forms }: JobFiltersProps) {
         <div className="flex min-h-9 flex-wrap items-center gap-4">
           {ExtractionStatus.options.map((value) => (
             <label className="text-body-sm flex items-center gap-2" key={value}>
+              {/* szum-ds-ignore no-native-element: the GET form must work before hydration; Checkbox needs JavaScript */}
               <input
                 className="accent-primary size-4"
                 defaultChecked={status.includes(value)}
@@ -67,8 +68,9 @@ export function JobFilters({ params, forms }: JobFiltersProps) {
       </fieldset>
       <label className="text-body-sm flex flex-col gap-2">
         Form
+        {/* szum-ds-ignore no-native-element: the GET form must work before hydration; Select needs JavaScript */}
         <select
-          className="border-border bg-background text-foreground focus-visible:ring-ring h-9 max-w-64 rounded-md border px-3 focus-visible:ring-2 focus-visible:outline-none"
+          className="border-border bg-background text-foreground focus-visible:ring-ring h-9 max-w-64 rounded border px-3 focus-visible:ring-2 focus-visible:outline-none"
           defaultValue={templateId ?? ""}
           name="form"
         >

@@ -95,7 +95,7 @@ export function ExtractionStatusView({ initial, intervalMs, onCancelAction }: Ex
         <Card className="min-w-0 flex-[999_1_520px]">
           <CardContent className="flex min-w-0 flex-col gap-5">
             <div className="flex min-w-0 flex-wrap items-center gap-4">
-              <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-md">
+              <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded">
                 {isFinal ? null : <Spinner aria-hidden="true" />}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -121,7 +121,7 @@ export function ExtractionStatusView({ initial, intervalMs, onCancelAction }: Ex
               </Alert>
             )}
           </CardContent>
-          <CardFooter className="border-border text-small flex min-w-0 flex-wrap gap-x-2 border-t">
+          <CardFooter className="text-small min-w-0 flex-wrap gap-x-2">
             <span>{isFinal ? "The extraction has ended" : "Polling job status every 3 seconds"}</span>
             <span className="font-code min-w-0 break-all">{extraction.id}</span>
           </CardFooter>

@@ -10,9 +10,9 @@ type TemplateNotFoundProps = {
 /** The empty state for a form that does not exist, with one way on. */
 export function TemplateNotFound({ description, linkHref, linkLabel }: TemplateNotFoundProps) {
   return (
-    <Empty border="dashed">
+    <Empty className="border">
       <EmptyHeader>
-        <EmptyTitle className="text-heading-h3">Form not found</EmptyTitle>
+        <EmptyTitle className="text-heading-h3!">Form not found</EmptyTitle>
         <EmptyDescription className="text-mute">{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

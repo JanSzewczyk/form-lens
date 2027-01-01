@@ -62,12 +62,12 @@ export function ChooseFormList({ result, search, page }: ChooseFormListProps) {
 
   if (total === 0 && search === "") {
     return (
-      <Empty border="dashed">
+      <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FilePlusIcon aria-hidden />
           </EmptyMedia>
-          <EmptyTitle className="text-heading-h3">No forms yet</EmptyTitle>
+          <EmptyTitle className="text-heading-h3!">No forms yet</EmptyTitle>
           <EmptyDescription className="text-mute">
             A document is read against a form. Create a form first, then come back to upload.
           </EmptyDescription>
@@ -83,12 +83,12 @@ export function ChooseFormList({ result, search, page }: ChooseFormListProps) {
 
   if (total > 0 && page > pageCount) {
     return (
-      <Empty border="dashed">
+      <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FileQuestionIcon aria-hidden />
           </EmptyMedia>
-          <EmptyTitle className="text-heading-h3">There is no page {page}</EmptyTitle>
+          <EmptyTitle className="text-heading-h3!">There is no page {page}</EmptyTitle>
           <EmptyDescription className="text-mute">
             {pageCount === 1 ? "The forms fit on 1 page." : `The forms fit on ${pageCount} pages.`}
           </EmptyDescription>
@@ -118,12 +118,12 @@ export function ChooseFormList({ result, search, page }: ChooseFormListProps) {
         </Button>
       </form>
       {total === 0 ? (
-        <Empty border="dashed">
+        <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <SearchXIcon aria-hidden />
             </EmptyMedia>
-            <EmptyTitle className="text-heading-h3">No forms match your search</EmptyTitle>
+            <EmptyTitle className="text-heading-h3!">No forms match your search</EmptyTitle>
             <EmptyDescription className="text-mute">
               Nothing is named like “{search}”. Try a shorter word.
             </EmptyDescription>
@@ -140,7 +140,7 @@ export function ChooseFormList({ result, search, page }: ChooseFormListProps) {
             <li className="min-w-0" key={template.id}>
               <Card className="h-full">
                 <CardHeader>
-                  <CardTitle className="text-heading-h3 wrap-anywhere">{template.name}</CardTitle>
+                  <CardTitle className="text-heading-h3! wrap-anywhere">{template.name}</CardTitle>
                   <CardDescription>{template.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="mt-auto">

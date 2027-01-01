@@ -41,7 +41,7 @@ export function TemplateCard({ template, now }: TemplateCardProps) {
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle className="text-heading-h3">{template.name}</CardTitle>
+        <CardTitle className="text-heading-h3!">{template.name}</CardTitle>
         <CardDescription>{template.description}</CardDescription>
       </CardHeader>
       <CardContent className="mt-auto flex flex-col items-start gap-2">

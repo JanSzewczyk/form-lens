@@ -150,7 +150,8 @@ Running.test(
 
     await waitFor(() => expect(canvas.getByRole("button", { name: /Cancel job/ })).toBeDisabled());
     await expect(cancelMock).toHaveBeenCalledOnce();
-    await expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // The dialog stays in the document for its exit animation.
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
 
     answer.resolve({ extraction: viewWith({ status: ExtractionStatus.enum.cancelled }), success: true });
     await expect(await canvas.findByText("The extraction was cancelled")).toBeVisible();

@@ -59,9 +59,9 @@ export function JobList({ result, params, forms }: JobListProps) {
     return (
       <JobListFocus>
         {filters}
-        <Empty border="dashed">
+        <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle className="text-heading-h3">There are no jobs on this page</EmptyTitle>
+            <EmptyTitle className="text-heading-h3!">There are no jobs on this page</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild variant="outline">
@@ -77,12 +77,12 @@ export function JobList({ result, params, forms }: JobListProps) {
     return (
       <JobListFocus>
         {filters}
-        <Empty border="dashed">
+        <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <SearchXIcon aria-hidden />
             </EmptyMedia>
-            <EmptyTitle className="text-heading-h3">No jobs match the filters</EmptyTitle>
+            <EmptyTitle className="text-heading-h3!">No jobs match the filters</EmptyTitle>
             <EmptyDescription className="text-mute">Choose other statuses or another form.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -98,12 +98,12 @@ export function JobList({ result, params, forms }: JobListProps) {
   if (total === 0) {
     return (
       <JobListFocus>
-        <Empty border="dashed">
+        <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <FileTextIcon aria-hidden />
             </EmptyMedia>
-            <EmptyTitle className="text-heading-h3">No jobs yet</EmptyTitle>
+            <EmptyTitle className="text-heading-h3!">No jobs yet</EmptyTitle>
             <EmptyDescription className="text-mute">A job appears here when you upload a document.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>

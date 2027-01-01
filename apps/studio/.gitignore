@@ -129,6 +129,3 @@ src/styles
 # Claude
 /.claude/*.local.json
 /bash.exe.stackdump
-
-# Written by `next dev` and `next build`
-/AGENTS.md

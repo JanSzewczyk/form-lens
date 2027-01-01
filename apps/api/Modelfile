@@ -1,0 +1,7 @@
+# The language model with a fixed context size, which Ollama's /v1 endpoint does not take in a request:
+#   ollama create qwen3-8b-formlens -f Modelfile
+#   LLM_MODEL=qwen3-8b-formlens make evaluate
+# 24576 tokens hold LLM_MAX_INPUT_CHARS (20000) of the densest text, digits at one token each, with room for the
+# instruction and the answer. See docs/how-to/run-the-llm.md.
+FROM qwen3:8b
+PARAMETER num_ctx 24576

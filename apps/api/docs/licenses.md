@@ -73,21 +73,22 @@ bring it under the lock or to accept the gap (see [Open checks](#open-checks)).
 ## Stage 2: the language model and the libraries it added
 
 Stage 2 reads the text of a document with a language model that runs on the same machine, through
-Ollama. Nothing of it was downloaded or run when this section was written.
+Ollama. It was first run on 2027-01-01.
 
 ### The language model
 
 | Setting | Model | Digest | Licence | Checked |
 | --- | --- | --- | --- | --- |
-| `LLM_MODEL` default: `qwen3:8b` | `qwen3:8b` in the Ollama library | **not recorded** | **not verified** | **not verified: the model was not pulled on the machine that built this** |
+| `LLM_MODEL` default: `qwen3:8b` | `qwen3:8b` in the Ollama library | `500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41` | **not verified** | digest: 2027-01-01, `/api/tags` of Ollama 0.40.17; licence: **no** |
 
 - The default is a choice, not a finding: the golden set (`make evaluate`, [README](../README.md#accuracy))
   is what decides the model, and `LLM_MODEL` is a setting.
 - Nobody has read the model card, the licence of the weights or any use restriction. **Do not rely on any licence
-  for this model until a person has read it.** The digest is expected in the output of
-  `ollama list` and in the `/api/tags` answer of a running Ollama. **Not verified: Ollama was not available when
-  this was written**, so which command and field give it has to be checked. Record it here with the date, and the
-  licence text from the model card, when that is done.
+  for this model until a person has read it.** Ollama ships a licence text with the model (`ollama show --license
+  qwen3:8b`).
+- `ollama list` shows the first 12 characters of the digest, `/api/tags` all of it. A tag can move: compare the digest
+  after `ollama pull`, and record a new one with its date.
+- `qwen3-8b-formlens` ([Modelfile](../Modelfile)) is the same weights with a fixed context size.
 - `tests/test_docs.py` fails when this table stops naming the default `LLM_MODEL`, so a change of the default
   cannot go by without this page.
 
@@ -151,8 +152,8 @@ Nobody has done these yet; they are for a person, not a script:
 - Read the licence of every package marked **Unverified**, and of the transitive dependencies
   that ship weights or data.
 - Confirm that proprietary distribution of the service is compatible with all of the above.
-- Read the model card and the licence of the language model, record its digest, and replace the
-  **not verified** cells of [The language model](#the-language-model).
+- Read the model card and the licence of the language model, and replace the
+  **not verified** cell of [The language model](#the-language-model).
 - Repeat the comparison, and update the date at the top, whenever a revision or a package version
   changes.
 

@@ -205,8 +205,8 @@ whose path has none.
 #### 5. Install the Language Model
 
 Install [Ollama](https://ollama.com) and run `ollama pull qwen3:8b`; the service reaches it at
-`LLM_BASE_URL` (`http://localhost:11434/v1`). The service starts without it. Details, and what has and has not
-been checked against a real Ollama, are in [docs/how-to/run-the-llm.md](docs/how-to/run-the-llm.md).
+`LLM_BASE_URL` (`http://localhost:11434/v1`). The service starts without it. Details, and the
+`Modelfile` that fixes the context size, are in [docs/how-to/run-the-llm.md](docs/how-to/run-the-llm.md).
 
 #### 6. Create the Database
 
@@ -578,8 +578,9 @@ pages, not inside one (see the timing above).
 
 ## 🎯 Accuracy
 
-**Not measured yet: run `make evaluate`.** Nothing here comes from a real run of the language model: it was not
-installed on the machine that wrote this, so no number is given.
+**Baseline, 2027-01-01: 89.3% exact match (209 of 234 fields), 50.0% null precision (11 of 22 empty fields), no failed
+document.** One run on synthetic documents, with the prompt as first written; 22 empty fields are few, so read the
+second number as a rough one.
 
 `make evaluate` reads the **golden set** with the real document model and the local language model, and scores
 the result field by field (`tests/golden/`):
@@ -597,14 +598,25 @@ the result field by field (`tests/golden/`):
   well on the first and badly on the second.
 - The parsed text is cached in `.golden/`, so a new prompt or model is measured without parsing again
   (`--refresh-text` parses again). The scans are drawn with Pillow and the Polish letters are composed from a base
-  letter and a mark, so they are rougher than a real scan: how well the document model reads them is also
-  unmeasured.
+  letter and a mark, so they are rougher than a real scan, and the document model loses many of the marks.
 
 | Model | Digest | Prompt | Date | Documents | Exact match | Null precision | Values invented |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `qwen3:8b` | not recorded | `field_extraction.v1` | not measured yet | 48 | - | - | - |
+| `qwen3:8b`, context 24576 ([`Modelfile`](Modelfile)) | `500a1f067a9f` | `field_extraction.v1` | [2027-01-01](docs/evaluations/2027-01-01-qwen3-8b.md) | 48 | 89.3% | 50.0% | 11 |
 
-After a run, `.golden/report.md` holds the section to paste here. `tests/test_docs.py` fails when this section stops
+| File type | Exact match | Null precision |
+| --- | --- | --- |
+| PDF with a text layer | 117 of 118 | 6 of 10 |
+| Scan (PNG, JPEG, PDF) | 92 of 116 | 5 of 12 |
+
+- In 22 of the 25 wrong answers the right value was already missing from the text the document model read, mostly a lost
+  Polish mark (`Łączka` read as `Laczka`). The language model got 3 wrong from a text that had the answer.
+- The 11 invented values are mostly the language model's: the net amount given as the missing gross total, `false` for a
+  consent with no box ticked, an empty string instead of `null` (3 times).
+
+[The report of the run](docs/evaluations/2027-01-01-qwen3-8b.md) has the results per template and field and ten errors with
+the text the model was given; the JSON file next to it has every value. How to repeat it and keep a new one is in
+[run the language model](docs/how-to/run-the-llm.md). `tests/test_docs.py` fails when this section stops
 naming the default `LLM_MODEL` and the prompt version, so the numbers always say what they are about.
 
 ---
@@ -731,7 +743,7 @@ src/formlens/
   health/            GET /health (liveness), GET /health/ready (readiness, 503 problem)
 tests/               mirrors src; data/ holds the synthetic documents; golden/ the golden set and `make evaluate`
 scripts/             export_openapi.py, run_schemathesis.sh, download_models.sh, resolve_model.py, package_licenses.py
-docs/                how-to guides, reference, explanation, licences
+docs/                how-to guides, reference, explanation, evaluations, licences
 models/              downloaded models (git-ignored)
 ```
 
@@ -751,6 +763,7 @@ models/              downloaded models (git-ignored)
 - **`openapi.json`** — the generated contract
 - **`.spectral.yaml`**, **`schemathesis.toml`** — rules for the contract tooling
 - **`Dockerfile`**, **`compose.yaml`**, **`.dockerignore`** — the image and how to run it
+- **`Modelfile`** — the Ollama model with a fixed context size
 - **`../../.github/workflows/ci.yml`**, **`../../.github/dependabot.yml`** — CI and dependency updates, at the root of the monorepo
 
 ---
@@ -762,6 +775,7 @@ models/              downloaded models (git-ignored)
   - [Run the language model](docs/how-to/run-the-llm.md)
 - **Reference** — [Problem types](docs/reference/problem-types.md)
 - **Explanation** — [Architecture](docs/explanation/architecture.md)
+- **Evaluations** — [runs of the golden set](docs/evaluations/)
 - **Licences** — [Models and libraries](docs/licenses.md)
 
 ---

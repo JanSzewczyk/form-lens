@@ -211,7 +211,7 @@ mlx-vlm and Pillow out of everything but the adapter, and the adapter out of eve
 The numbering is the plan's.
 
 - **D1 Language model.** Ollama, `qwen3:8b` by default (`LLM_MODEL` is a setting), thinking off, structured output.
-  The default is a choice: the golden set decides. Its licence and digest are not verified (see
+  The default is a choice: the golden set decides. Its licence is not verified (see
   [licenses](../licenses.md)).
 - **D2 `extractions` is hexagonal**, `templates` is the default shape.
 - **D3 Migrations are explicit.** `python -m formlens migrate` or `make migrate`; the service only checks the
@@ -239,8 +239,8 @@ The numbering is the plan's.
   unspecified addresses are refused. A dotless name is trusted to resolve locally: nothing asks a resolver.
 - **D15 Missing required fields.** A `null` in a required field is still `completed`; `missing_required` says which.
 - **D16 Context.** The text is bounded by `LLM_MAX_INPUT_CHARS` (`document_too_long`); the output is validated with
-  `jsonschema`, which is the contract; temperature 0 and a fixed seed. If Ollama's `/v1` endpoint ignores the context
-  size, a derived model from a Modelfile is the fix (see [run the LLM](../how-to/run-the-llm.md)).
+  `jsonschema`, which is the contract; temperature 0 and a fixed seed. Ollama's `/v1` endpoint does not take a
+  context size, so a derived model from the `Modelfile` fixes it (see [run the LLM](../how-to/run-the-llm.md)).
 - **D17 Client regular expressions** run in a linear-time engine (`patterns.py`): lookaround and backreferences are
   refused when the template is made. Python's `re` took 4.8 s on `(a+)+$` with 26 characters, and a thread stuck
   in it cannot be stopped, so the queue would stop for good.
@@ -253,10 +253,9 @@ The numbering is the plan's.
 
 ## Open issues
 
-- **The extraction has never run against a real Ollama.** The request fields (`response_format` with a JSON
-  Schema, `reasoning_effort`, `seed`) were not checked against Ollama's documentation or a running server; the
-  adapter strips a `<think>` block and validates every answer, so a wrong field is visible, not silent. The
-  accuracy of the model on the golden set is unmeasured; see the README.
+- **The extraction invents values for empty fields.** In the first run on a real Ollama (2027-01-01) the model filled 11 of
+  22 fields the form left empty, and the document model lost Polish letters on scans; see the README's Accuracy section.
+  The longest allowed text can take longer than `LLM_TIMEOUT_SECONDS` (see [run the LLM](../how-to/run-the-llm.md)).
 
 - **`pip-audit` and Dependabot on `torch 2.15.0+cpu`.** On Linux the lock pins `torch` and
   `torchvision` to the CPU wheels of `https://download.pytorch.org/whl/cpu` (`[tool.uv.sources]`

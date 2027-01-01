@@ -1,0 +1,1631 @@
+{
+  "date": "2027-01-01",
+  "model": "qwen3-8b-formlens",
+  "prompt": "field_extraction.v1",
+  "setup": {
+    "Digest": "ce6b07d5de53a3c0ab12a8d18151535b43de364073ee7957ad8dd9e3b72f1b7d",
+    "Base model": "`qwen3:8b`",
+    "Base digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "Quantization": "Q4_K_M",
+    "Context size": "24576 tokens",
+    "Ollama": "0.40.17"
+  },
+  "documents": {
+    "zgoda-00": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000052759",
+          "actual": "00000052759",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-07-04",
+          "actual": "2024-07-04",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Żaneta Wójcik-Fikcyjna",
+          "actual": "Żaneta Wójcik-Fikcyjna",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Kraków",
+          "actual": "Kraków",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-01": {
+      "template": "zgoda",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000034477",
+          "actual": "00000034477",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2025-12-03",
+          "actual": "2025-12-03",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": false,
+          "actual": true,
+          "correct": false
+        },
+        "imie_nazwisko": {
+          "expected": "Ścibor Szymański-Przykładowy",
+          "actual": "Scibor Szymanski-Przykladowy",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Lublin",
+          "actual": "Lublin",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-02": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-08-08",
+          "actual": "2024-08-08",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Żaneta Wójcik-Fikcyjna",
+          "actual": "Żaneta Wójcik-Fikcyjna",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Szczecin",
+          "actual": "Szczecin",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-03": {
+      "template": "zgoda",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000091891",
+          "actual": "00000091891",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-05-24",
+          "actual": "2024-05-24",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Zdzisław Wójcik-Fikcyjna",
+          "actual": "Zdzislaw Wojcik-Fikcyjna",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Wrocław",
+          "actual": "Wrocław",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-04": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000020059",
+          "actual": "00000020059",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-04-15",
+          "actual": "2024-04-15",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Błażej Kowalska-Testowa",
+          "actual": "Błażej Kowalska-Testowa",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Kraków",
+          "actual": "Kraków",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-05": {
+      "template": "zgoda",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000073688",
+          "actual": "00000073688",
+          "correct": true
+        },
+        "data_od": {
+          "expected": null,
+          "actual": "2001-01-01",
+          "correct": false
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": null,
+          "actual": "",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Poznań",
+          "actual": "Pozna",
+          "correct": false
+        }
+      }
+    },
+    "zgoda-06": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000028073",
+          "actual": "00000028073",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2025-07-03",
+          "actual": "2025-07-03",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Ścibor Kowalska-Testowa",
+          "actual": "Ścibor Kowalska-Testowa",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Łódź",
+          "actual": "Łódź",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-07": {
+      "template": "zgoda",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000027802",
+          "actual": "00000027802",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2025-11-02",
+          "actual": "2025-11-02",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Anna Szymański-Przykładowy",
+          "actual": "Anna Szymanski-Przykladowy",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Łódź",
+          "actual": "Lódz",
+          "correct": false
+        }
+      }
+    },
+    "zgoda-08": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000056200",
+          "actual": "00000056200",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2025-02-24",
+          "actual": "2025-02-24",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": null,
+          "actual": false,
+          "correct": false
+        },
+        "imie_nazwisko": {
+          "expected": "Łukasz Szymański-Przykładowy",
+          "actual": "Łukasz Szymański-Przykładowy",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Wrocław",
+          "actual": "Wrocław",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-09": {
+      "template": "zgoda",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000089478",
+          "actual": "00000089478",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-08-05",
+          "actual": "2024-08-05",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Grażyna Dąbrowska-Testowa",
+          "actual": "Grażyna Dabrowska-Testowa",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Gdańsk",
+          "actual": "Gdańsk",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-10": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000011797",
+          "actual": "00000011797",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2025-10-04",
+          "actual": "2025-10-04",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Ćwik Nowak-Przykładowy",
+          "actual": "Ćwik Nowak-Przykładowy",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Szczecin",
+          "actual": "Szczecin",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-11": {
+      "template": "zgoda",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": null,
+          "actual": "88826000000",
+          "correct": false
+        },
+        "data_od": {
+          "expected": "2025-12-18",
+          "actual": "2025-12-18",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": null,
+          "actual": "",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Kraków",
+          "actual": "Kraków",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-12": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000048777",
+          "actual": "00000048777",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-02-05",
+          "actual": "2024-02-05",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Ćwik Szymański-Przykładowy",
+          "actual": "Ćwik Szymański-Przykładowy",
+          "correct": true
+        },
+        "miasto": {
+          "expected": "Poznań",
+          "actual": "Poznań",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-13": {
+      "template": "zgoda",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000058087",
+          "actual": "00000058087",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-10-18",
+          "actual": "2024-10-18",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Józef Zieliński-Syntetyczny",
+          "actual": "Jozef Zielinski-Syntetyczny",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Szczecin",
+          "actual": "Szczecin",
+          "correct": true
+        }
+      }
+    },
+    "zgoda-14": {
+      "template": "zgoda",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000092945",
+          "actual": "00000092945",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2024-03-14",
+          "actual": "2024-03-14",
+          "correct": true
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Łukasz Dąbrowska-Testowa",
+          "actual": "Łukasz Dąbrowska-Testowa",
+          "correct": true
+        },
+        "miasto": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        }
+      }
+    },
+    "zgoda-15": {
+      "template": "zgoda",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "pesel": {
+          "expected": "00000023570",
+          "actual": "00000023570",
+          "correct": true
+        },
+        "data_od": {
+          "expected": "2026-02-08",
+          "actual": "2024-08-01",
+          "correct": false
+        },
+        "zgoda": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        },
+        "imie_nazwisko": {
+          "expected": "Józef Dąbrowska-Testowa",
+          "actual": "Jozef Dabrowska-Testowa",
+          "correct": false
+        },
+        "miasto": {
+          "expected": "Lublin",
+          "actual": "Lublin",
+          "correct": true
+        }
+      }
+    },
+    "faktura-00": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/172/2025",
+          "actual": "FV/172/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2025-06-12",
+          "actual": "2025-06-12",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Testowe Biuro Podróży Źródło",
+          "actual": "Testowe Biuro Podróży źródło",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": 11065.63,
+          "actual": 11065.63,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-01": {
+      "template": "faktura",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/321/2025",
+          "actual": "FV/321/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2024-08-13",
+          "actual": "2024-08-13",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Zakład Testowy Żuraw Sp. z o.o.",
+          "actual": "Zakład Testowy Zuraw Sp. z o.o.",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 10138.78,
+          "actual": 10138.78,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "PLN",
+          "actual": "PLN",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-02": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2025-10-09",
+          "actual": "2025-10-09",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Testowe Biuro Podróży Źródło",
+          "actual": "Testowe Biuro Podróży źródło",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": 12333.53,
+          "actual": 12333.53,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-03": {
+      "template": "faktura",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/114/2026",
+          "actual": "FV/114/2026",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2024-06-30",
+          "actual": "2024-06-30",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Przykładowe Usługi Ćmielów Sp. j.",
+          "actual": "Przykładowe Ustugi Cmielów Sp. j.",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 21024.54,
+          "actual": 21024.54,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "PLN",
+          "actual": "PLN",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-04": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/170/2026",
+          "actual": "FV/170/2026",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2025-11-09",
+          "actual": "2025-11-09",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Przykładowe Usługi Ćmielów Sp. j.",
+          "actual": "Przykładowe Usługi Ćmielów Sp. j.",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": 17840.31,
+          "actual": 17840.31,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-05": {
+      "template": "faktura",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/377/2025",
+          "actual": "FV/377/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Fikcyjna Piekarnia Łączka S.A.",
+          "actual": "Fikcyjna Piekarnia Laczka S.A.",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 4958.57,
+          "actual": 4958.57,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": null,
+          "actual": false,
+          "correct": false
+        }
+      }
+    },
+    "faktura-06": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/280/2026",
+          "actual": "FV/280/2026",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2025-11-26",
+          "actual": "2025-11-26",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Przykładowe Usługi Ćmielów Sp. j.",
+          "actual": "Przykładowe Usługi Ćmielów Sp. j.",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": 17202.36,
+          "actual": 17202.36,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "PLN",
+          "actual": "PLN",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-07": {
+      "template": "faktura",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/76/2025",
+          "actual": "FV/76/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2026-04-16",
+          "actual": "2026-04-16",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Przykładowe Usługi Ćmielów Sp. j.",
+          "actual": "Przykladowe Ustugi Cmielów Sp. j.",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 22805.51,
+          "actual": 22805.51,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-08": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/70/2025",
+          "actual": "FV/70/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2026-05-08",
+          "actual": "2026-05-08",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Zakład Testowy Żuraw Sp. z o.o.",
+          "actual": "Zakład Testowy Żuraw Sp. z o.o.",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": null,
+          "actual": 4509.9,
+          "correct": false
+        },
+        "waluta": {
+          "expected": null,
+          "actual": "PLN",
+          "correct": false
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-09": {
+      "template": "faktura",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/364/2025",
+          "actual": "FV/364/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2026-01-25",
+          "actual": "2026-01-25",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Fikcyjna Piekarnia Łączka S.A.",
+          "actual": "Fikcyjna Piekarnia Laczka S.A.",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 6408.6,
+          "actual": 6408.6,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-10": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/156/2026",
+          "actual": "FV/156/2026",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2026-01-14",
+          "actual": "2026-01-14",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Zakład Testowy Żuraw Sp. z o.o.",
+          "actual": "Zakład Testowy Żuraw Sp. z o.o.",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": 12062.03,
+          "actual": 12062.03,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-11": {
+      "template": "faktura",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/9/2026",
+          "actual": "FV/9/2026",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": null,
+          "actual": "2026-02-12",
+          "correct": false
+        },
+        "nabywca": {
+          "expected": null,
+          "actual": "",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 20243.2,
+          "actual": 20243.2,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-12": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/225/2025",
+          "actual": "FV/225/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2024-02-01",
+          "actual": "2024-02-01",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Zakład Testowy Żuraw Sp. z o.o.",
+          "actual": "Zakład Testowy Żuraw Sp. z o.o.",
+          "correct": true
+        },
+        "kwota_brutto": {
+          "expected": 19913.18,
+          "actual": 19913.18,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "EUR",
+          "actual": "EUR",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-13": {
+      "template": "faktura",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/46/2026",
+          "actual": "FV/46/2026",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2025-04-12",
+          "actual": "2025-04-12",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Testowe Biuro Podróży Źródło",
+          "actual": "Testowe Biuro Podrozy Zródło",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 20401.48,
+          "actual": 20401.48,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "PLN",
+          "actual": "PLN",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "faktura-14": {
+      "template": "faktura",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/393/2025",
+          "actual": "FV/393/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Testowe Biuro Podróży Źródło",
+          "actual": "Testowe Biuro Podróży Żródło",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 24790.61,
+          "actual": 24790.61,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "PLN",
+          "actual": "PLN",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": false,
+          "actual": false,
+          "correct": true
+        }
+      }
+    },
+    "faktura-15": {
+      "template": "faktura",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "numer_faktury": {
+          "expected": "FV/32/2025",
+          "actual": "FV/32/2025",
+          "correct": true
+        },
+        "data_wystawienia": {
+          "expected": "2025-12-28",
+          "actual": "2025-12-28",
+          "correct": true
+        },
+        "nabywca": {
+          "expected": "Testowe Biuro Podróży Źródło",
+          "actual": "Testowe Biuro Podróży Zródło",
+          "correct": false
+        },
+        "kwota_brutto": {
+          "expected": 13351.34,
+          "actual": 13351.34,
+          "correct": true
+        },
+        "waluta": {
+          "expected": "PLN",
+          "actual": "PLN",
+          "correct": true
+        },
+        "zaplacono": {
+          "expected": true,
+          "actual": true,
+          "correct": true
+        }
+      }
+    },
+    "wniosek-00": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-2519/2026",
+          "actual": "WN-2519/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-11-12",
+          "actual": "2024-11-12",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 4,
+          "actual": 4,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Dokumenty zostały złożone w sekretariacie.",
+          "actual": "Dokumenty zostały złożone w sekretariacie.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-01": {
+      "template": "wniosek",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-7255/2026",
+          "actual": "WN-7255/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-09-08",
+          "actual": "2024-09-08",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 8,
+          "actual": 8,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "zwolnienie",
+          "actual": "zwolnienie",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Dokumenty zostały złożone w sekretariacie.",
+          "actual": "Dokumenty zostaly zlozone w sekretariacie.",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-02": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-07-01",
+          "actual": "2024-07-01",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 6,
+          "actual": 6,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Termin do uzgodnienia z kierownikiem.",
+          "actual": "Termin do uzgodnienia z kierownikiem.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-03": {
+      "template": "wniosek",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-6813/2026",
+          "actual": "WN-6813/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-09-13",
+          "actual": "2024-09-13",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 8,
+          "actual": 8,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Wyjazd służbowy do oddziału w Łodzi.",
+          "actual": "Wyjazd stuzbowy do oddziału w Lodzi.",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-04": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-8977/2026",
+          "actual": "WN-8977/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2025-07-02",
+          "actual": "2025-07-02",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 1,
+          "actual": 1,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "urlop",
+          "actual": "urlop",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Dokumenty zostały złożone w sekretariacie.",
+          "actual": "Dokumenty zostały złożone w sekretariacie.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-05": {
+      "template": "wniosek",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-6055/2026",
+          "actual": "WN-6055/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 5,
+          "actual": 5,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Termin do uzgodnienia z kierownikiem.",
+          "actual": "Termin do uzgodnienia z kierownikiem",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-06": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-0048/2026",
+          "actual": "WN-0048/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-12-21",
+          "actual": "2024-12-21",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 6,
+          "actual": 6,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Wyjazd służbowy do oddziału w Łodzi.",
+          "actual": "Wyjazd służbowy do oddziału w Łodzi.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-07": {
+      "template": "wniosek",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-0086/2026",
+          "actual": "WN-0086/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2026-01-06",
+          "actual": "2026-01-06",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 6,
+          "actual": 6,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "urlop",
+          "actual": "urlop",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Wyjazd służbowy do oddziału w Łodzi.",
+          "actual": "Wyjazd służbowy do oddziału w Lodzi.",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-08": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-8628/2026",
+          "actual": "WN-8628/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-02-29",
+          "actual": "2024-02-29",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Proszę o rozpatrzenie w trybie pilnym.",
+          "actual": "Proszę o rozpatrzenie w trybie pilnym.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-09": {
+      "template": "wniosek",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-5186/2026",
+          "actual": "WN-5186/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2026-02-05",
+          "actual": "2026-02-05",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 6,
+          "actual": 6,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "urlop",
+          "actual": "urlop",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Wyjazd służbowy do oddziału w Łodzi.",
+          "actual": "Wyjazd stużbowy do oddziału w Lodzi",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-10": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-7286/2026",
+          "actual": "WN-7286/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2024-07-18",
+          "actual": "2024-07-18",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 1,
+          "actual": 1,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "urlop",
+          "actual": "urlop",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Dokumenty zostały złożone w sekretariacie.",
+          "actual": "Dokumenty zostały złożone w sekretariacie.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-11": {
+      "template": "wniosek",
+      "kind": "scan-png",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-6432/2026",
+          "actual": "WN-6432/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 8,
+          "actual": 8,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": null,
+          "actual": null,
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Termin do uzgodnienia z kierownikiem.",
+          "actual": "Termin do uzgodnienia z kierownikiem.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-12": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-7185/2026",
+          "actual": "WN-7185/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2025-04-04",
+          "actual": "2025-04-04",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 6,
+          "actual": 6,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "urlop",
+          "actual": "urlop",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Wyjazd służbowy do oddziału w Łodzi.",
+          "actual": "Wyjazd służbowy do oddziału w Łodzi.",
+          "correct": true
+        }
+      }
+    },
+    "wniosek-13": {
+      "template": "wniosek",
+      "kind": "scan-jpeg",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-2235/2026",
+          "actual": "WN-2235/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2025-07-21",
+          "actual": "2025-07-21",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 2,
+          "actual": 2,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Termin do uzgodnienia z kierownikiem.",
+          "actual": "Termin do uzgodnienia z kierownikiem",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-14": {
+      "template": "wniosek",
+      "kind": "text-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-1241/2026",
+          "actual": "WN-1241/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2025-10-26",
+          "actual": "2025-10-26",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 7,
+          "actual": 7,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "zwolnienie",
+          "actual": "zwolnienie",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": null,
+          "actual": "Dokument testowy. Dane syntetyczne, nie dotyczą żadnej osoby ani firmy.",
+          "correct": false
+        }
+      }
+    },
+    "wniosek-15": {
+      "template": "wniosek",
+      "kind": "scan-pdf",
+      "cause": null,
+      "fields": {
+        "numer_wniosku": {
+          "expected": "WN-8964/2026",
+          "actual": "WN-8964/2026",
+          "correct": true
+        },
+        "data_zlozenia": {
+          "expected": "2026-04-20",
+          "actual": "2026-04-20",
+          "correct": true
+        },
+        "liczba_osob": {
+          "expected": 5,
+          "actual": 5,
+          "correct": true
+        },
+        "rodzaj": {
+          "expected": "delegacja",
+          "actual": "delegacja",
+          "correct": true
+        },
+        "uwagi": {
+          "expected": "Proszę o rozpatrzenie w trybie pilnym.",
+          "actual": "Prosze rozpatrzenie w trybie pilnym.",
+          "correct": false
+        }
+      }
+    }
+  }
+}

@@ -18,9 +18,12 @@ from tests.golden.evaluate import (
     NotReadyError,
     cached_text,
     check_ollama,
+    describe_model,
     docling_text_source,
     evaluate,
+    full_name,
     main,
+    select,
     snapshot,
 )
 from tests.golden.generator import GoldenDocument, generate
@@ -69,6 +72,7 @@ def test_a_document_the_model_fails_on_is_counted_and_its_message_is_not_kept() 
     report = evaluate(DOCS, id_as_text, Down())
 
     assert report.failed_documents == [d.id for d in DOCS]
+    assert set(report.causes.values()) == {"LlmUnavailable: ConnectError"}
     assert report.exact_match == 0.0
 
 
@@ -78,6 +82,24 @@ def test_the_snapshot_of_a_template_carries_its_fields_and_the_generated_schema(
     assert [f.name for f in item.fields] == ["pesel", "data_od", "zgoda", "imie_nazwisko", "miasto"]
     assert item.json_schema["required"] == [f.name for f in item.fields]
     assert snapshot("zgoda", TEMPLATES["zgoda"]).template_id == item.template_id
+
+
+def test_a_choice_per_template_is_spread_evenly_and_keeps_the_documents_of_the_full_set() -> None:
+    documents = generate()
+
+    chosen = select(documents, per_template=3)
+
+    assert [d.id for d in chosen] == [f"{t}-{i:02d}" for t in ("zgoda", "faktura", "wniosek") for i in range(3)]
+    assert all(d in documents for d in chosen)
+    assert {d.kind for d in chosen} == {"text-pdf", "scan-png", "scan-jpeg", "scan-pdf"}
+    assert all(any(None in d.expected.values() for d in chosen if d.template == t) for t in TEMPLATES)
+
+
+def test_a_limit_takes_the_first_documents_and_no_choice_takes_all() -> None:
+    documents = generate()
+
+    assert select(documents, limit=10) == documents[:10]
+    assert select(documents) == documents
 
 
 # --- the text cache --------------------------------------------------------------------------------
@@ -140,16 +162,32 @@ def test_main_prints_the_table_and_writes_the_markdown_section(
     assert "`qwen3:8b`" in section
     assert f"prompt `{PROMPT_VERSION}`" in section
     assert "3 synthetic documents" in section
+    assert "## Errors (10 of " in section
+    assert "some text" in section
+    raw = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert (raw["model"], raw["prompt"], len(raw["documents"])) == ("qwen3:8b", PROMPT_VERSION, 3)
+    assert raw["documents"]["zgoda-00"]["kind"] == "text-pdf"
+    assert raw["documents"]["zgoda-00"]["fields"]["zgoda"] == {
+        "expected": DOCS[0].expected["zgoda"],
+        "actual": None,
+        "correct": False,
+    }
+
+
+@pytest.mark.parametrize("argv", [["--limit", "0"], ["--per-template", "-1"], ["--limit", "1", "--per-template", "1"]])
+def test_a_sample_size_that_makes_no_sense_is_refused(argv: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(argv, settings=make_settings(), text_source=FakeTextSource(), extractor=Oracle())
 
 
 class Handler(BaseHTTPRequestHandler):
     models: ClassVar[list[str]] = []
     garbage: ClassVar[bool] = False
+    native: ClassVar[dict[str, Any]] = {}
 
     def do_GET(self) -> None:
-        body = (
-            b"<html>" if type(self).garbage else json.dumps({"data": [{"id": n} for n in type(self).models]}).encode()
-        )
+        listed = {"data": [{"id": n} for n in type(self).models]}
+        body = b"<html>" if type(self).garbage else json.dumps(type(self).native.get(self.path, listed)).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -252,3 +290,62 @@ def test_main_with_every_text_cached_does_not_load_the_document_model(tmp_path: 
     )
 
     assert code == 0
+
+
+# --- names and provenance, as a real Ollama 0.40.17 gives them --------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("model", "listed"),
+    [
+        ("qwen3-8b-formlens", "qwen3-8b-formlens:latest"),
+        ("qwen3:8b", "qwen3:8b"),
+        ("registry:5000/team/model", "registry:5000/team/model:latest"),
+    ],
+)
+def test_a_model_without_a_tag_is_listed_as_latest(model: str, listed: str) -> None:
+    assert full_name(model) == listed
+
+
+def test_a_model_made_without_a_tag_passes_the_check(ollama: tuple[str, type[Handler]]) -> None:
+    """`ollama create qwen3-8b-formlens` is listed as `qwen3-8b-formlens:latest`; the check refused it."""
+    url, handler = ollama
+    handler.models = ["qwen3-8b-formlens:latest"]
+
+    check_ollama(url, "qwen3-8b-formlens")
+    with pytest.raises(NotReadyError):
+        check_ollama(url, "qwen3-8b")
+
+
+def test_the_record_of_a_run_has_the_digests_and_the_context_size_of_the_loaded_model(
+    ollama: tuple[str, type[Handler]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url, handler = ollama
+    details = {"parent_model": "qwen3:8b", "quantization_level": "Q4_K_M"}
+    native = {
+        "/api/tags": {
+            "models": [
+                {"name": "qwen3-8b-formlens:latest", "digest": "ce6b", "details": details},
+                {"name": "qwen3:8b", "digest": "500a", "details": {**details, "parent_model": ""}},
+            ]
+        },
+        "/api/ps": {"models": [{"name": "qwen3-8b-formlens:latest", "context_length": 24576}]},
+        "/api/version": {"version": "0.40.17"},
+    }
+    monkeypatch.setattr(handler, "native", native)
+
+    assert describe_model(url, "qwen3-8b-formlens") == {
+        "Digest": "ce6b",
+        "Base model": "`qwen3:8b`",
+        "Base digest": "500a",
+        "Quantization": "Q4_K_M",
+        "Context size": "24576 tokens",
+        "Ollama": "0.40.17",
+    }
+    assert "Base model" not in describe_model(url, "qwen3:8b")
+
+
+def test_a_server_that_is_not_ollama_leaves_the_record_empty(ollama: tuple[str, type[Handler]]) -> None:
+    url, _ = ollama
+
+    assert describe_model(url, "qwen3:8b") == {}
